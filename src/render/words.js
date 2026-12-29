@@ -3,10 +3,8 @@ import { Batch } from './batch.js';
 import { voxText } from '../voxel/font.js';
 import { elasticOut, rand } from '../util.js';
 
-const DEF = {
-  'BOOM!': [0xfff05a, 0xff5a00], 'ZAP!': [0xbff6ff, 0x4a7bff], 'STRIKE!': [0xffffff, 0xff2f92], 'POW!': [0xffe14a, 0xff2a54],
-  'CHOMP!': [0xd8ff5a, 0x1fc43a], 'SPLAT!': [0xe4ff8a, 0x39e014], 'FREEZE!': [0xffffff, 0x2ea8ff], 'CLANG!': [0xffffff, 0x8fa4c8], 'CRASH!': [0xffc04a, 0xff1f3d], 'BOING!': [0xffb0f5, 0x9d4edd],
-};
+const GOLD = [0xffe07a, 0xff8a00], TOXIC = [0xb6ff3a, 0x1fa63a];
+const DEF = { 'BOOM!': GOLD, 'ZAP!': GOLD, 'STRIKE!': [0xffffff, 0xffb800], 'POW!': GOLD, 'SPLAT!': GOLD, 'FREEZE!': [0xffffff, 0x1e90ff], 'CLANG!': [0xffffff, 0xffb800], 'CHOMP!': TOXIC, 'CRASH!': TOXIC, 'BOING!': TOXIC };
 /** 3D 弹出式街机漫画拟声字 */
 export class Words {
   constructor(scene) {
@@ -18,7 +16,8 @@ export class Words {
   pop(w, x, y, z, s = 1, cool = .5, now = 0) {
     if (this.list.some((p) => p.t < .5 && Math.abs(p.x - x) < 5 && Math.abs(p.z - z) < 3) && cool) return; // 不叠字
     if ((this.cool[w] || -9) + cool > now || this.list.length > 3) return; this.cool[w] = now;
-    s *= .98; const lim = 9 - w.length * .67 * s; x = Math.max(-lim, Math.min(lim, x));
+    const R = Math.hypot(x, z); if (R < 7 && s < 2) { const a = R > .5 ? Math.atan2(x, z) : rand(6.28); x = Math.sin(a) * 7.4; z = Math.cos(a) * 7.4; } // 不压住中央防守圈
+    s *= 1.08; const lim = 12.4 - w.length * .67 * s; x = Math.max(-lim, Math.min(lim, x));
     this.list.push({ w, x, y, z, s, t: 0, r: rand(-.24, .24), life: .85 });
   }
   update(dt) {

@@ -39,8 +39,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05060f;color:var(--in
 #clock.blood #time{color:var(--red);animation:pulse .47s infinite}
 @keyframes pulse{0%{transform:scale(1.25)}}
 
+/* 战斗中的选边横幅 */
+#strips{position:absolute;top:calc(max(5.2cqh,34px) + 9.6cqw);left:12.2cqw;right:12.2cqw;display:flex;justify-content:space-between;opacity:0}
+#strips.on{opacity:1;transition:opacity .2s .25s}
+#strips p{margin:0;height:4.6cqw;display:flex;align-items:center;gap:1cqw;padding:0 1.6cqw;font:800 2.7cqw system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;background:#0c2f6ae6;white-space:nowrap}
+#strips p.zombie{background:#14401ae6;color:#d8ffcf}
+#strips kbd{font:400 3cqw Bungee,sans-serif;color:#0a0b18;background:var(--c);padding:0 1.2cqw;line-height:3.6cqw}
+#strips em{font-style:normal;color:#fff}
+#lobby.fold #cd{display:none}
+#lobby.fold .join{animation:fold .36s forwards cubic-bezier(.6,0,.3,1)}
+@keyframes fold{to{top:calc(max(5.2cqh,34px) + 9.6cqw);height:4.6cqw;opacity:0}}
+#lobby.fold .join>*{display:none}
+
 /* 已激活肉鸽图标 */
-#mods{position:absolute;top:calc(max(5.2cqh,34px) + 14.4cqw);left:2.4cqw;right:2.4cqw;display:flex;justify-content:space-between}
+#mods{position:absolute;top:calc(max(5.2cqh,34px) + 16cqw);left:2.4cqw;right:2.4cqw;display:flex;justify-content:space-between}
 .mods{display:flex;flex-wrap:wrap;gap:1.1cqw;width:43cqw}.mods.zombie{justify-content:flex-end}
 .mod{position:relative;width:7.6cqw;height:7.6cqw;background:#0c0e20d9;box-shadow:inset 0 0 0 .4cqw var(--c),0 0 2cqw color-mix(in srgb,var(--c) 45%,#0000);animation:pop .5s cubic-bezier(.2,2.2,.4,1)}
 .mod img{width:100%;height:100%;object-fit:contain}

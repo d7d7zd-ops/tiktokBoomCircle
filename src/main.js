@@ -24,9 +24,10 @@ async function boot() {
   await bar(55); const fx = new FX(stage.scene), env = new Env(stage.scene);
   await bar(75); const words = new Words(stage.scene), ui = new Hud(icons, audio), game = new Game({ scene: stage.scene, fx, words, env, audio, ui, stage });
   const bus = new DanmakuBus(), sim = new Simulator(bus, game), labels = new Labels($('#labels'), stage);
-  bus.on((m) => { const cmd = game.onChat(m); ui.chat(m, cmd, game.user(m.user)); });
+  bus.on((m) => { if (m.type === 'gift') return game.onGift(m); const cmd = game.onChat(m); ui.chat(m, cmd, game.user(m.user)); });
   const info = mountPanel($('#panel'), { game, sim, bus, audio, stage });
   window.BoomCircle = { game, sim, bus, stage, fx, audio, chat: (id, name, text) => bus.emit({ type: 'chat', user: { id: String(id), name: String(name) }, text: String(text) }) };
+  window.BoomCircle.gift = (id, name) => bus.emit({ type: 'gift', user: { id: String(id), name: String(name) } });
   await bar(90); stage.renderer.compile(stage.scene, stage.camera);
 
   /* 声音：浏览器要求先有一次点击 */

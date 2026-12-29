@@ -13,11 +13,11 @@ export class Horde {
     this.g = game; this.list = []; this.queue = []; this.acc = 0;
     this.head = new Int32Array(GX * GZ); this.next = new Int32Array(HORDE.maxTotal + 80); this.near = [];
     const add = (b) => { scene.add(b.mesh); return b; };
-    this.bS = [0, 1, 2].map((k) => add(new Batch(M.zombieSmall(k).build(), 160, 1)));
-    this.bE = [0, 1, 2].map((k) => add(new Batch(M.zombieElite(k).build(), 40, 1)));
-    this.bCart = add(new Batch(M.cart().build(), 40)); this.bPogo = add(new Batch(M.pogo().build(), 40));
-    this.bFridge = add(new Batch(M.fridgeBody().build(), 40)); this.bDoor = add(new Batch(M.fridgeDoor().build(), 60)); this.bBelly = add(new Batch(M.discoBelly().build(), 40));
-    this.bBucket = add(new Batch(M.bucket().build(), 50)); this.bCone = add(new Batch(M.trafficCone().build(), 30));
+    this.bS = [0, 1, 2].map((k) => add(new Batch(M.zombieSmall(k).build(), 200, 1, undefined, 1)));
+    this.bE = [0, 1, 2].map((k) => add(new Batch(M.zombieElite(k).build(), 40, 1, undefined, 1)));
+    this.bCart = add(new Batch(M.cart().build(), 40, 0, undefined, 1)); this.bPogo = add(new Batch(M.pogo().build(), 40, 0, undefined, 1));
+    this.bFridge = add(new Batch(M.fridgeBody().build(), 40, 0, undefined, 1)); this.bDoor = add(new Batch(M.fridgeDoor().build(), 60, 0, undefined, 1)); this.bBelly = add(new Batch(M.discoBelly().build(), 40, 0, undefined, 1));
+    this.bBucket = add(new Batch(M.bucket().build(), 50, 0, undefined, 1)); this.bCone = add(new Batch(M.trafficCone().build(), 30, 0, undefined, 1));
     this.batches = [...this.bS, ...this.bE, this.bCart, this.bPogo, this.bFridge, this.bDoor, this.bBelly, this.bBucket, this.bCone];
     this.props = []; // 被轰飞的冰箱门 / 铁桶 / 路锥
   }
@@ -27,20 +27,20 @@ export class Horde {
   make(kind, x, z) {
     const g = this.g, ph = g.phase, hp = kind === 1 ? HORDE.eliteHp[ph] : kind === 2 ? 1 : HORDE.smallHp[ph];
     const o = { id: ID++, kind, v: irand(3), x, y: 0, z, vx: 0, vy: 0, vz: 0, yaw: Math.atan2(-x, -z), pitch: 0, roll: 0, sp: 0, sr: 0, hp, max: hp, st: WALK, t: 0, flash: 0, inf: 0, infT: 0, ice: 0, burn: 0, gen: 0, doom: 0,
-      s: kind === 2 ? .62 : kind === 1 ? 1 : rand(.92, 1.12), r: kind === 1 ? 1.05 : kind === 2 ? .35 : .56, ph: rand(TAU), wob: rand(TAU), spd: rand(.85, 1.2), f: null, shield: 0, user: null, tag: 0, pz: 0, sq: 0, fcd: 0, by: null, alive: true };
+      s: kind === 2 ? .4 : kind === 1 ? HORDE.eliteScale * rand(.96, 1.05) : HORDE.smallScale * rand(.94, 1.1), r: kind === 1 ? 1.1 : kind === 2 ? .27 : .36, ph: rand(TAU), wob: rand(TAU), spd: rand(.85, 1.2), f: null, shield: 0, user: null, tag: 0, pz: 0, sq: 0, fcd: 0, by: null, alive: true };
     this.list.push(o); return o;
   }
   /** 从裂隙蹦出，或从屏幕边缘涌入 */
   spawnSmall() {
-    if (Math.random() < .62) {
-      const n = pick(ARENA.nests), z = this.make(0, n.x + rand(-1, 1), n.z + rand(-.6, .6)); const a = Math.atan2(-n.x, -n.z) + rand(-1, 1), s = rand(1.5, 5);
+    if (Math.random() < .8) {
+      const n = pick(ARENA.nests), z = this.make(0, n.x + rand(-1, 1), n.z + rand(-.6, .6)); const a = Math.atan2(-n.x, -n.z) + rand(-.8, .8), s = rand(2, 6);
       z.st = OUT; z.y = .4; z.vx = Math.sin(a) * s; z.vz = Math.cos(a) * s; z.vy = rand(6, 11); return z;
     }
-    const e = irand(4), x = e === 0 ? -12.6 : e === 1 ? 12.6 : rand(-9, 9), zz = e < 2 ? rand(-16, 11) : e === 2 ? -23 : 17.5; return this.make(0, x, zz);
+    const e = irand(4), x = e === 0 ? -16.5 : e === 1 ? 16.5 : rand(-11, 11), zz = e < 2 ? rand(-18, 12) : e === 2 ? -30 : 23; return this.make(0, x, zz);
   }
   spawnElite(user) {
     const g = this.g, n = pick(ARENA.nests), z = this.make(1, n.x, n.z), m = g.modsZ, lv = Object.keys(m).filter((k) => m[k] > 0);
-    z.user = user; z.v = user.look % 3; const f = z.f = {};
+    z.user = user; user.born = g.fx.now; z.v = user.look % 3; const f = z.f = {};
     if (lv.length) {
       const c = 1 + (lv.length > 1 && Math.random() < .55 ? 1 : 0) + (lv.length > 3 && Math.random() < .5 ? 1 : 0);
       for (let i = 0; i < c; i++) f[pick(lv)] = 1; if (f.cart && f.pogo) delete f[pick(['cart', 'pogo'])];
@@ -73,7 +73,7 @@ export class Horde {
     if (z.ice > 0) { dmg *= 3; if (z.kind !== 1) { z.hp = 0; } fx.ice(z.x, z.y, z.z, 5); this.g.words.pop('FREEZE!', z.x, 3, z.z, .8, 2.5, fx.now); }
     if (z.shield > 0) {
       z.shield -= dmg * (heavy ? 1.6 : 1); fx.metal(z.x + rand(-.8, .8), z.y + rand(1.5, 3), z.z + 1, 3); if (Math.random() < .3) this.g.audio.play('clang');
-      if (z.shield <= 0) { fx.explode(z.x, 1.2, z.z, 1.1, 0x9fe8ff, { smoke: false }); this.g.words.pop('CLANG!', z.x, 4, z.z, 1, .5, fx.now); this.g.audio.play('crash');
+      if (z.shield <= 0) { fx.explode(z.x, 1.2, z.z, 1.1, 0x9d4edd, { smoke: false }); this.g.words.pop('CLANG!', z.x, 4, z.z, 1, .5, fx.now); this.g.audio.play('crash');
         this.prop('door', z.x, 1, z.z, z.yaw, 1.6); z.st === WALK && this.knock(z, kx * .4, kz * .4, 4); }
       return true;
     }
@@ -93,11 +93,11 @@ export class Horde {
     if (!z.alive) return; z.alive = false; const g = this.g, fx = g.fx, E = z.kind === 1;
     if (z.ice > 0) { fx.ice(z.x, z.y, z.z, E ? 30 : 13); g.audio.play('ice'); }
     else if (type === 'pizza') { // 切成两半
-      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) fx.cube(z.x + s * .2, z.y + .3 + i * .45, z.z, s * rand(2, 5) + kx * .3, rand(5, 9), rand(-2, 2) + kz * .3, fx.goreColors[i], .5, .52, 1.3);
+      for (const s of [-1, 1]) for (let i = 0; i < 3; i++) fx.cube(z.x + s * .2, z.y + .3 + i * .45, z.z, s * rand(2, 5) + kx * .3, rand(5, 9), rand(-2, 2) + kz * .3, fx.goreColors[i], .5, E ? .5 : .28, 1);
       fx.jelly(z.x, z.y, z.z, E ? 24 : 7, 1, kx * .2, kz * .2); g.audio.play('slice');
-    } else { fx.jelly(z.x, z.y, z.z, E ? 46 : z.inf > .3 ? 20 : 13, E ? 1.5 : z.inf > .3 ? 1.35 : 1, kx * .25, kz * .25, E ? .27 : .2); g.audio.play(type === 'chicken' ? 'squeak' : 'pop'); }
-    fx.splat(z.x, z.z, E ? 2.4 : rand(.8, 1.4)); if (E || Math.random() < .3) fx.ring(z.x, z.z, .2, E ? 3.4 : 1.4, 0x39ff14, .3);
-    if (z.v === 1 && z.kind === 0) this.prop('bucket', z.x, z.y + 1.4, z.z, rand(TAU), 1);
+    } else { fx.jelly(z.x, z.y, z.z, E ? 40 : z.inf > .3 ? 13 : 9, E ? 1.5 : z.inf > .3 ? 1.35 : 1, kx * .25, kz * .25, E ? .25 : .14); g.audio.play(type === 'chicken' ? 'squeak' : 'pop'); }
+    fx.splat(z.x, z.z, E ? 1.9 : rand(.45, .8)); if (E || Math.random() < .25) fx.ring(z.x, z.z, .2, E ? 3 : 1, 0x39ff14, .3);
+    if (z.v === 1 && z.kind === 0) this.prop('bucket', z.x, z.y + .8, z.z, rand(TAU), .55);
     if (E) {
       fx.light(z.x, 2, z.z, 0x39ff14, 5, 8, .4); fx.addShake(.22); if (z.v === 0) this.prop('cone', z.x, 2.6, z.z, 0, 1.2); g.words.pop(pick(['SPLAT!', 'POW!']), z.x, 3.4, z.z, 1, .6, fx.now); g.audio.play('splat');
       if (z.f.split) for (let i = 0; i < 4; i++) this.mini(z, i);
@@ -108,9 +108,9 @@ export class Horde {
   }
   mini(z, i) { if (this.list.length > HORDE.maxTotal) return; const m = this.make(2, z.x, z.z), a = i / 4 * TAU + rand(.6); m.y = .8; m.st = OUT; m.vy = rand(6, 9); m.vx = Math.sin(a) * 4.5; m.vz = Math.cos(a) * 4.5; m.spd = 1.9; m.v = z.v; }
   discoGas(z) {
-    const g = this.g, fx = g.fx, r = 4 + g.modsZ.belly * .5; fx.splat(z.x, z.z, 4.4, 0x8bff2a, 6); fx.ring(z.x, z.z, .5, r + 1.4, 0x8bff2a, .7); fx.ring(z.x, z.z, .5, r, 0xff3df0, .9, 2, .8); fx.explode(z.x, .6, z.z, 1.7, 0x39ff14, { smoke: false });
+    const g = this.g, fx = g.fx, r = 4 + g.modsZ.belly * .5; fx.splat(z.x, z.z, 4.4, 0x8bff2a, 6); fx.ring(z.x, z.z, .5, r + 1.4, 0x8bff2a, .7); fx.ring(z.x, z.z, .5, r, 0x9d4edd, .9, 2, .8); fx.explode(z.x, .6, z.z, 1.7, 0x39ff14, { smoke: false });
     for (let i = 0; i < 26; i++) { const a = rand(TAU), s = rand(1, 6); fx.cube(z.x, 1, z.z, Math.cos(a) * s, rand(1, 4), Math.sin(a) * s, [.2, 1, .1], .8, rand(.4, .8), rand(.8, 1.6), -1, 1); }
-    let n = 0; for (const h of g.squad.list) if (n < 3 + g.modsZ.belly && Math.hypot(h.x - z.x, h.z - z.z) < r + 1.4) { h.frog = 2; n++; fx.pillar(h.x, h.z, 0x39ff14, .7, 5); } if (n) g.audio.play('frog');
+    let n = 0; for (const h of g.squad.list) if (n < 3 + g.modsZ.belly && Math.hypot(h.x - z.x, h.z - z.z) < r + 1.4) { h.frog = 2; n++; fx.pillar(h.x, h.z, 0x39ff14, .6, 5); } if (n) g.audio.play('frog');
   }
   prop(k, x, y, z, yaw, s) { if (this.props.length > 45) this.props.shift(); const a = Math.atan2(x, z) + rand(-.8, .8), v = rand(3, 8); this.props.push({ k, x, y, z, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: rand(8, 14), yaw, p: 0, r: 0, sp: rand(-12, 12), sr: rand(-9, 9), t: 0, s }); }
   /** 范围爆炸 */
@@ -127,7 +127,7 @@ export class Horde {
       while (e < HORDE.maxElite && (i = this.queue.findIndex((q) => q.t <= 0)) >= 0) { this.spawnElite(this.queue.splice(i, 1)[0].user); e++; if (e % 3 === 0) break; }
     }
     this.rebuild();
-    const line = g.squad.lineR + 1.15, l = this.list;
+    const line = g.squad.lineR + .75, l = this.list;
     for (let i = 0; i < l.length; i++) {
       const z = l[i]; if (!z.alive) continue; const E = z.kind === 1;
       z.t += dt; z.flash = Math.max(0, z.flash - dt * 13); z.inf += (z.infT - z.inf) * Math.min(1, dt * 14); z.infT = Math.max(0, z.infT - dt * .35); z.sq *= Math.exp(-7 * dt); z.pz -= dt; z.fcd -= dt; z.burn = Math.max(0, z.burn - dt * 1.2);
@@ -141,7 +141,7 @@ export class Horde {
             const q = this.query(z.x, z.z, z.r * .8); for (const o of q) if (o !== z && o.st === WALK && !o.doom && o.gen <= z.gen && o.kind !== 1) { o.gen = z.gen + 1; this.hit(o, .7, { kx: z.vx * .72, kz: z.vz * .72, up: 5.5, by: z.by, type: 'domino' }); z.vx *= .9; z.vz *= .9; if (o.gen > 1 && Math.random() < .3) g.audio.play('bump'); }
           }
           if (z.y <= 0) { z.y = 0; if (z.st === FLY && z.vy < -7) { z.vy *= -.32; z.vx *= .55; z.vz *= .55; z.sp *= .6; g.fx.ring(z.x, z.z, .1, .9 * z.s, 0x6a6f9a, .25); } else { z.st = WALK; z.t = 0; z.gen = 0; z.vx *= .2; z.vz *= .2; z.pitch = angDiff(0, z.pitch); z.roll = angDiff(0, z.roll); z.sq = -.35; if (E && z.f.cart) { z.st = CHARGE; z.t = 0; } else if (E && z.f.pogo) { z.st = HOP; z.t = 0; } } }
-          const lim = 12.4; if (Math.abs(z.x) > lim && z.st === FLY) { z.x = lim * Math.sign(z.x); z.vx *= -.4; }
+          const lim = 17; if (Math.abs(z.x) > lim && z.st === FLY) { z.x = lim * Math.sign(z.x); z.vx *= -.4; }
           break;
         }
         case WALK: {
@@ -157,18 +157,18 @@ export class Horde {
         }
         case CHARGE: {
           z.pitch *= Math.exp(-9 * dt); z.roll *= Math.exp(-9 * dt); z.yaw = Math.atan2(nx, nz); const fx = g.fx;
-          if (z.t < .75) { z.x += rand(-.04, .04); if (Math.random() < .6) fx.cube(z.x - nx * 2.2, .5, z.z - nz * 2.2, -nx * 5 + rand(-1, 1), rand(1, 3), -nz * 5 + rand(-1, 1), [1, .5, .1], 1.6, .5, .5, -1, 1); if (z.t - dt <= 0) g.audio.play('rev'); }
-          else { const v = Math.min(12.5 + g.modsZ.cart, (z.t - .75) * 26); z.vx = nx * v; z.vz = nz * v; z.x += z.vx * dt; z.z += z.vz * dt; z.ph += dt * 24;
-            for (let k = 0; k < 2; k++) fx.cube(z.x - nx * 2.3 + rand(-.6, .6), .7, z.z - nz * 2.3 + rand(-.6, .6), -nx * 4, rand(0, 2), -nz * 4, k ? [1, .75, .15] : [1, .25, .08], 2.6, rand(.4, .75), rand(.3, .55), -2, 2);
+          if (z.t < .75) { z.x += rand(-.04, .04); if (Math.random() < .6) fx.cube(z.x - nx * 2.2, .5, z.z - nz * 2.2, -nx * 5 + rand(-1, 1), rand(1, 3), -nz * 5 + rand(-1, 1), [.25, 1, .08], 1.6, .5, .5, -1, 2); if (z.t - dt <= 0) g.audio.play('rev'); }
+          else { const v = Math.min(15 + g.modsZ.cart, (z.t - .75) * 26); z.vx = nx * v; z.vz = nz * v; z.x += z.vx * dt; z.z += z.vz * dt; z.ph += dt * 24;
+            for (let k = 0; k < 2; k++) fx.cube(z.x - nx * 2.3 + rand(-.6, .6), .7, z.z - nz * 2.3 + rand(-.6, .6), -nx * 4, rand(0, 2), -nz * 4, k ? [.5, 1, .12] : [.12, .9, .06], 2.6, rand(.4, .75), rand(.3, .55), -2, 2);
             for (const o of this.query(z.x, z.z, 1)) if (o !== z && o.kind !== 1 && o.st === WALK) this.knock(o, -nz * rand(-7, 7), nx * rand(-7, 7), 6);
-            if (d < 3.5) { g.hitRV(DMG.cart * (1 + g.modsZ.cart * .12), z.x, 1.4, z.z, z.user); fx.explode(z.x, .8, z.z, 2.2, 0xff5a1a); fx.addShake(.42); fx.chroma += .25; g.words.pop('CRASH!', z.x, 4.4, z.z, 1.2, .5, fx.now); g.audio.play('boom'); this.kill(z, 'crash', 0, 0, true); } }
+            if (d < 2.9) { g.hitRV(DMG.cart * (1 + g.modsZ.cart * .12), z.x, 1.4, z.z, z.user); fx.explode(z.x, .8, z.z, 2.2, 0x39ff14); fx.addShake(.42); fx.chroma += .25; g.words.pop('CRASH!', z.x, 4.4, z.z, 1.2, .5, fx.now); g.audio.play('boom'); this.kill(z, 'crash', 0, 0, true); } }
           break;
         }
         case HOP: {
           const T = .98, u = (z.t % T) / T, H = 4.7; if (z.t < .12) z.pitch = z.roll = 0; const land = Math.floor(z.t / T) !== Math.floor((z.t - dt) / T);
-          z.yaw = Math.atan2(nx, nz); const v = 3.7 + g.modsZ.pogo * .35; if (d > 2.6) { z.x += nx * v * dt; z.z += nz * v * dt; } z.y = 4 * H * u * (1 - u); z.sq = u < .1 ? -.4 * (1 - u / .1) : .1; z.ph += dt * 5;
-          if (land) { g.fx.ring(z.x, z.z, .3, 2.2, 0xffd60a, .35); g.audio.play('boing'); for (let k = 0; k < 6; k++) g.fx.cube(z.x, .2, z.z, rand(-4, 4), rand(2, 5), rand(-4, 4), [.35, .35, .55], .1, .2, .7);
-            if (d < 4.9 && playing) { g.fx.explode(z.x, .3, z.z, 1.5, 0x9d4edd, { smoke: false }); g.fx.addShake(.4); g.words.pop('BOING!', z.x, 4, z.z, 1.1, .6, g.fx.now); g.hitRV(DMG.pogo, z.x, 1.5, z.z, z.user); let n = 0; for (const h of g.squad.list) if (Math.hypot(h.x - z.x, h.z - z.z) < 2.8 && n++ < 4) { h.stun = .9; h.vy = 7; } this.leap(z); } }
+          z.yaw = Math.atan2(nx, nz); const v = 5 + g.modsZ.pogo * .35; if (d > 2.6) { z.x += nx * v * dt; z.z += nz * v * dt; } z.y = 4 * H * u * (1 - u); z.sq = u < .1 ? -.4 * (1 - u / .1) : .1; z.ph += dt * 5;
+          if (land) { g.fx.ring(z.x, z.z, .3, 2.2, 0x39ff14, .35); g.audio.play('boing'); for (let k = 0; k < 6; k++) g.fx.cube(z.x, .2, z.z, rand(-4, 4), rand(2, 5), rand(-4, 4), [.35, .35, .55], .1, .2, .7);
+            if (d < g.squad.lineR + .4 && playing) { g.fx.explode(z.x, .3, z.z, 1.5, 0x9d4edd, { smoke: false }); g.fx.addShake(.4); g.words.pop('BOING!', z.x, 4, z.z, 1.1, .6, g.fx.now); g.hitRV(DMG.pogo, z.x, 1.5, z.z, z.user); let n = 0; for (const h of g.squad.list) if (Math.hypot(h.x - z.x, h.z - z.z) < 2.8 && n++ < 4) { h.stun = .9; h.vy = 7; } this.leap(z); } }
           break;
         }
         case LEAP: { const u = Math.min(1, z.t / z.lt); z.x = z.lx + (z.tx - z.lx) * u; z.z = z.lz + (z.tz - z.lz) * u; z.y = z.ty * u + Math.sin(u * Math.PI) * 2.1; z.pitch = -u * .3; z.ph += dt * 16; if (u >= 1) { z.st = BITE; z.t = 0; z.bt = rand(.2); z.n = 0; } break; }
@@ -184,8 +184,8 @@ export class Horde {
     this.props = this.props.filter((p) => p.t < 2.6);
   }
   leap(z) { // 扑向房车侧面 / 车顶
-    const a = ARENA.rvYaw, lx = clamp((z.x * Math.cos(a) - z.z * Math.sin(a)) * .5 + rand(-1.4, 1.4), -2.5, 2.5), side = z.z > 0 ? 1 : -1, top = Math.random() < .3, lz = top ? rand(-.8, .8) : side * 1.45;
-    z.lx = z.x; z.lz = z.z; z.tx = lx * Math.cos(a) + lz * Math.sin(a); z.tz = -lx * Math.sin(a) + lz * Math.cos(a); z.ty = top ? 2.5 : rand(.5, 1.3); z.lt = .42 + Math.hypot(z.x - z.tx, z.z - z.tz) * .035; z.st = LEAP; z.t = 0; z.yaw = Math.atan2(z.tx - z.x, z.tz - z.z);
+    const a = ARENA.rvYaw, lx = clamp((z.x * Math.cos(a) - z.z * Math.sin(a)) * .5 + rand(-1.2, 1.2), -2, 2), side = z.z > 0 ? 1 : -1, top = Math.random() < .3, lz = top ? rand(-.6, .6) : side * 1.2;
+    z.lx = z.x; z.lz = z.z; z.tx = lx * Math.cos(a) + lz * Math.sin(a); z.tz = -lx * Math.sin(a) + lz * Math.cos(a); z.ty = top ? 2 : rand(.3, .9); z.lt = .42 + Math.hypot(z.x - z.tx, z.z - z.tz) * .035; z.st = LEAP; z.t = 0; z.yaw = Math.atan2(z.tx - z.x, z.tz - z.z);
   }
   /** 终局：丧尸全员升天 */
   doomAll() { for (const z of this.list) { const d = Math.hypot(z.x, z.z) || 1; z.hp = 0; z.shield = 0; z.doom = .15 + d * .055 + rand(.15); this.knock(z, z.x / d * 9, z.z / d * 9, 9); z.f && (z.f.split = 0); } }
@@ -193,13 +193,13 @@ export class Horde {
   render(sh) {
     for (const b of this.batches) b.begin(); const t = this.g.fx.now, celebrate = this.g.state === 'results' || this.g.state === 'lobby';
     for (const z of this.list) {
-      const fl = Math.min(1, z.flash) * .85, ice = z.ice > 0 ? 1 : 0, amp = z.st === WALK || z.st === CHARGE ? 1 : 1.4, yaw = z.yaw + (celebrate ? Math.sin(t * 8 + z.wob) * .5 : 0);
-      if (z.kind !== 1) { this.bS[z.v].push(z.x, z.y, z.z, z.s, yaw, z.pitch, z.roll, z.ph, fl, z.inf, ice, z.burn, 1, 1, 1, ice ? 0 : amp, 0, z.sq); sh.push(z.x, z.z, .72 * z.s, z.y); continue; }
-      const f = z.f, u = z.user?.rgb || [1, .3, .5], lift = f.cart ? .62 : f.pogo ? 1.3 : 0, y = z.y + lift * .9, S = z.shieldMax ? .84 : .94, k = S * (z.st === LEAP ? 1 - .36 * Math.min(1, z.t / z.lt) : z.st === BITE ? .64 : 1), P = [z.x, 0, z.z, k, yaw, z.pitch, z.roll, z.ph, fl, 0, ice, z.burn, u[0], u[1], u[2], ice ? 0 : amp, 0, z.sq], put = (b, yy) => { P[1] = yy; b.push(...P); };
+      const fl = Math.min(1, z.flash) * (z.kind === 1 ? .5 : .85), ice = z.ice > 0 ? 1 : 0, amp = z.st === WALK || z.st === CHARGE ? 1 : 1.4, yaw = z.yaw + (celebrate ? Math.sin(t * 8 + z.wob) * .5 : 0);
+      if (z.kind !== 1) { this.bS[z.v].push(z.x, z.y, z.z, z.s, yaw, z.pitch, z.roll, z.ph, fl, z.inf, ice, z.burn, 1, 1, 1, ice ? 0 : amp, 0, z.sq); sh.push(z.x, z.z, .78 * z.s, z.y); continue; }
+      const f = z.f, u = z.user?.rgb || [.3, .1, .5], lift = f.cart ? .62 : f.pogo ? 1.3 : 0, y = z.y + lift * .9, S = z.s, lung = z.st === WALK || z.st === CHARGE ? .26 : 0, k = S * (z.st === LEAP ? 1 - .5 * Math.min(1, z.t / z.lt) : z.st === BITE ? .5 : 1), P = [z.x, 0, z.z, k, yaw, z.pitch + lung, z.roll, z.ph, fl, 0, ice, z.burn, u[0], u[1], u[2], ice ? 0 : amp, 0, z.sq], put = (b, yy) => { P[1] = yy; b.push(...P); };
       P[9] = z.inf * .6; put(this.bE[z.v], y); P[9] = 0;
       if (f.cart) put(this.bCart, z.y); if (f.pogo) put(this.bPogo, z.y); if (f.belly) { P[9] = Math.max(0, Math.sin(t * 9 + z.wob)) * .22; put(this.bBelly, y); P[9] = 0; }
       if (z.shieldMax) { put(this.bFridge, y); if (z.shield > 0) put(this.bDoor, y); }
-      sh.push(z.x, z.z, 1.55, z.y);
+      sh.push(z.x, z.z, z.st === BITE || z.st === LEAP ? .8 : 1.5, z.y, 2);
     }
     for (const p of this.props) { const s = p.s * (p.t > 2.2 ? (2.6 - p.t) / .4 : 1); (p.k === 'door' ? this.bDoor : p.k === 'bucket' ? this.bBucket : this.bCone).push(p.x, p.y, p.z, s * (p.k === 'door' ? .62 : 1), p.yaw, p.p, p.r); }
     for (const b of this.batches) b.end();

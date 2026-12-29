@@ -2,17 +2,18 @@
 export const VS = 0.125; // 1 体素 = 0.125 世界单位
 
 export const COL = {
-  asphalt: 0x161925, gold: 0xffd60a, cyan: 0x00f5d4, red: 0xff2a54,
+  asphalt: 0x0d101a, gold: 0xffd60a, cyan: 0x00f5d4, red: 0xff2a54,
   green: 0x39ff14, purple: 0x9d4edd, blue: 0x2ea8ff, white: 0xffffff,
 };
 
 export const ARENA = {
-  minX: -10.6, maxX: 10.6, minZ: -20, maxZ: 14.2,
+  minX: -14, maxX: 14, minZ: -27, maxZ: 19,
   nests: [
-    { x: -8.0, z: -15.6 }, { x: 8.0, z: -15.6 },
-    { x: -7.3, z: 11.0 }, { x: 7.3, z: 11.0 },
+    { x: -12.6, z: -21.5 }, { x: 12.6, z: -21.5 },
+    { x: -10.8, z: 15.2 }, { x: 10.8, z: 15.2 },
   ],
   rvYaw: -0.22,
+  rvScale: 0.78,
 };
 
 export const MATCH = {
@@ -26,14 +27,15 @@ export const MATCH = {
   paceEnd: 172, paceExp: 1.2,
 };
 
-export const SQUAD = { max: 34, inner: 14, r1: 4.55, r2: 5.8 };
+export const SQUAD = { max: 34, inner: 14, r1: 3.45, r2: 4.55, scale: 0.72 };
 
 export const HORDE = {
-  maxSmall: 250, maxElite: 17, maxTotal: 330,
-  target: [90, 145, 200],       // 三个阶段的目标同屏数
-  spawnRate: [15, 24, 42],      // 每秒涌出上限
+  smallScale: 0.55, eliteScale: 1.05,
+  maxSmall: 285, maxElite: 17, maxTotal: 350,
+  target: [150, 215, 270],       // 三个阶段的目标同屏数
+  spawnRate: [26, 42, 64],      // 每秒涌出上限
   smallHp: [2, 3, 4], eliteHp: [26, 40, 56],
-  smallSpeed: [1.75, 2.15, 2.9], eliteSpeed: [1.5, 1.8, 2.35],
+  smallSpeed: [2.7, 3.2, 4.1], eliteSpeed: [2.4, 2.8, 3.5],
   respawn: 3.5,
 };
 

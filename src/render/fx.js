@@ -48,7 +48,7 @@ void main(){
   } else { // 火球 → 浓烟
     float d=(1.-exp(-3.5*age))/3.5; p=a0.xyz+a1.xyz*d+vec3(0.,-g*age*age*.5,0.); p.y=max(p.y,s*.3);
     s*=smoothstep(0.,.12,k)*(1.-smoothstep(.35,1.,k))*(1.+k*.7); spin=age*2.5+a3.w*6.;
-    if(a3.z<1.5){ vC=mix(a2.rgb,vec3(.07,.05,.12),smoothstep(.12,.5,k)); vE=a2.a*(1.-smoothstep(.05,.42,k)); } else { vC=mix(a2.rgb,vec3(.8,.05,.1),smoothstep(.2,.8,k)); vE=a2.a*(1.-k*.75); s*=1.-k*.5; }
+    if(a3.z<1.5){ vC=mix(a2.rgb,vec3(.035,.035,.05),smoothstep(.12,.5,k)); vE=a2.a*(1.-smoothstep(.05,.42,k)); } else { vC=mix(a2.rgb,a2.rgb*vec3(.7,.22,.3),smoothstep(.2,.8,k)); vE=a2.a*(1.-k*.75); s*=1.-k*.5; }
   }
   mat3 m=rot(normalize(vec3(sin(a3.w*40.),cos(a3.w*23.)+.3,sin(a3.w*71.+1.))),spin);
   vec3 w=p+m*(position*s); vN=m*normal; vW=w;
@@ -125,8 +125,8 @@ export class FX {
     const d = this.rings.data, c = rgb(hex, m); let o = this.rings.slot();
     d[o++] = x; d[o++] = y; d[o++] = z; d[o++] = this.now; d[o++] = c[0]; d[o++] = c[1]; d[o++] = c[2]; d[o++] = life; d[o++] = r0; d[o++] = r1; d[o++] = style; d[o] = Math.random();
   }
-  splat(x, z, r, hex = 0x39ff14, life = 5) {
-    const d = this.goo.data, c = rgb(hex, .5); let o = this.goo.slot();
+  splat(x, z, r, hex = 0x39ff14, life = 2.2) {
+    const d = this.goo.data, c = rgb(hex, .28); let o = this.goo.slot();
     d[o++] = x; d[o++] = .05 + Math.random() * .02; d[o++] = z; d[o++] = this.now; d[o++] = c[0]; d[o++] = c[1]; d[o++] = c[2]; d[o++] = life; d[o++] = r * .3; d[o++] = r; d[o++] = 3; d[o] = Math.random();
   }
   seg(ax, ay, az, bx, by, bz, w, c, life) {
@@ -142,7 +142,7 @@ export class FX {
   addShake(a) { this.shake = Math.min(1.5, this.shake + a); }
 
   /* ── 组合特效 ── */
-  goreColors = [rgb(0x39ff14), rgb(0x7fe3ae), rgb(0x1fd63a), rgb(0xb6ff3a)];
+  goreColors = [rgb(0x39ff14), rgb(0x2ecc71), rgb(0x1fa63a), rgb(0x7a2fc4)];
   jelly(x, y, z, n, power = 1, kx = 0, kz = 0, size = .2) {
     n = Math.max(3, n * this.density * this.calm | 0);
     for (let i = 0; i < n; i++) {
@@ -153,22 +153,22 @@ export class FX {
     for (let i = 0; i < n * .5; i++) { const a = rand(TAU), s = rand(2, 8) * power; this.spark(x, y + .6, z, Math.cos(a) * s + kx, rand(1, 6), Math.sin(a) * s + kz, [.25, 1.6, .12], .2, rand(.25, .5), 6, 3); }
   }
   explode(x, y, z, r, hex = 0xff7a1a, { smoke = true, light = true } = {}) {
-    const n = (10 + r * 9) * this.density | 0, hot = rgb(0xffd23a), c = rgb(hex);
+    const n = (10 + r * 9) * this.density | 0, c = rgb(hex), toxic = c[1] > c[0] * 2 || c[2] > c[1] * 2.5, hot = rgb(toxic ? 0xb6ff3a : 0xffd23a); // 绿/紫 = 丧尸爆炸，其余为人类金橙
     for (let i = 0; i < n; i++) {
       const a = rand(TAU), el = rand(-.1, 1.3), s = rand(1.5, 5.2) * r;
       this.cube(x, y + .3, z, Math.cos(a) * Math.cos(el) * s, Math.sin(el) * s, Math.sin(a) * Math.cos(el) * s, i % 3 ? c : hot, 2.3, rand(.3, .62) * Math.sqrt(r), rand(.35, smoke ? .85 : .55), -1.5, smoke && i % 5 < 2 ? 1 : 2);
     }
-    for (let i = 0; i < n * 1.3; i++) { const a = rand(TAU), s = rand(3, 10) * Math.sqrt(r); this.spark(x, y + .4, z, Math.cos(a) * s, rand(2, 11), Math.sin(a) * s, i % 2 ? [2.4, 1.5, .4] : [c[0] * 2.5, c[1] * 2.5, c[2] * 2.5], rand(.14, .3), rand(.35, .9), 9, 2); }
-    this.ring(x, z, r * .3, r * 1.7, hex, .42); this.ring(x, z, r * 1.3, r * 1.5, 0xfff0b0, .16, 1, 1.6);
+    for (let i = 0; i < n * 1.3; i++) { const a = rand(TAU), s = rand(3, 10) * Math.sqrt(r); this.spark(x, y + .4, z, Math.cos(a) * s, rand(2, 11), Math.sin(a) * s, i % 2 ? (toxic ? [.7, 2.2, .3] : [2.4, 1.5, .4]) : [c[0] * 2.5, c[1] * 2.5, c[2] * 2.5], rand(.14, .3), rand(.35, .9), 9, 2); }
+    this.ring(x, z, r * .3, r * 1.7, hex, .42); this.ring(x, z, r * 1.3, r * 1.5, toxic ? 0x8bff5a : 0xffd890, .16, 1, 1.6);
     if (light) this.light(x, y + 1.5, z, hex, 3 + r * .8, 5 + r * 2.4, .38);
   }
   firework(x, y, z, r) {
-    const cols = [0xff2a54, 0xffd60a, 0x00f5d4, 0xff3df0, 0x5a8cff];
+    const cols = [0xffb800, 0xff8a00, 0xffffff, 0xffd873];
     for (let k = 0; k < 2; k++) { const c = rgb(pick(cols), 2.4), n = 26 * this.density | 0;
       for (let i = 0; i < n; i++) { const a = i / n * TAU, el = rand(.05, 1.2), s = r * rand(3.2, 4.4); this.spark(x, y + .6, z, Math.cos(a) * Math.cos(el) * s, Math.sin(el) * s, Math.sin(a) * Math.cos(el) * s, c, .27, rand(.5, .95), 3.5, 2.8); } }
     const n = 12 * this.density; for (let i = 0; i < n; i++) { const a = rand(TAU), s = rand(1, 5) * r * .6; this.cube(x, y + .4, z, Math.cos(a) * s, rand(4, 10), Math.sin(a) * s, rgb(pick(cols)), .9, rand(.12, .24), rand(.8, 1.4)); }
   }
-  lightning(ax, ay, az, bx, by, bz, c = [1.1, 1.3, 3.2]) {
+  lightning(ax, ay, az, bx, by, bz, c = [2.8, 1.8, .5]) {
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.min(7, L * 1.4 | 0)); let px = ax, py = ay, pz = az;
     for (let i = 1; i <= n; i++) { const t = i / n, j = i === n ? 0 : .42; const x = ax + (bx - ax) * t + rand(-j, j), y = ay + (by - ay) * t + rand(-j, j) + Math.sin(t * 3.14) * .5, z = az + (bz - az) * t + rand(-j, j);
       this.seg(px, py, pz, x, y, z, .13, c, .2); px = x; py = y; pz = z; }

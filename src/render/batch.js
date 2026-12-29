@@ -46,7 +46,7 @@ void main(){
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;
 const FRAG = /* glsl */`
-varying vec3 vCol,vN,vVox,vVN,vLit,vW; varying vec4 vFx; varying float vE,vAO; uniform float uDirect,uTime,uBeat;
+varying vec3 vCol,vN,vVox,vVN,vLit,vW; varying vec4 vFx; varying float vE,vAO; uniform float uDirect,uTime,uBeat,uZ;
 ${LIGHT_GLSL}
 float h3(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.72)))*43758.5453);}
 void main(){
@@ -60,12 +60,12 @@ void main(){
   alb*=1.-bev*.42;
   vec3 lit=baseLight(n)*vAO+vLit*(.4+.6*vAO);
   float rim=pow(1.-max(dot(n,V),0.),3.);
-  vec3 col=alb*lit+rim*mix(vec3(.18,.24,.5),vec3(.6,.12,.24),uBlood)*vAO*.6;
+  vec3 col=alb*lit+rim*mix(vec3(.18,.24,.5),vec3(.3,.16,.4),uBlood)*vAO*.6;
   col+=vCol*vE*.62*(1.-bev*.3);
   // 冰冻 / 灼烧染色 / 受击闪白
   float ice=vFx.z; if(ice>0.){ vec3 ic=mix(vec3(.18,.62,1.),vec3(.9,1.,1.),smoothstep(.55,1.,h3(floor(q*.5))))*(lit*.7+.35); col=mix(col,ic,ice*.85); }
-  col=mix(col,col*vec3(1.,.25,.2)+vec3(.35,.0,.02),vFx.w);
-  col=mix(col,vec3(1.5),vFx.x);
+  col=mix(col,col*.4+vec3(.34,.12,.0),vFx.w);
+  col=mix(col,uZ>.5?vec3(.75,1.5,.6):vec3(1.5),vFx.x);
   if(uDirect>.5){ col=1.-exp(-col*1.5); col=pow(col,vec3(1./2.2)); }
   gl_FragColor=safe(col);
 }`;
@@ -75,7 +75,7 @@ export const LEAN = .38;
 const STRIDE = 20;
 /** 一种模型一次 draw call。每帧 begin → push* → end */
 export class Batch {
-  constructor(geo, max, anim = 0, lean = LEAN) {
+  constructor(geo, max, anim = 0, lean = LEAN, zombie = 0) {
     const g = new THREE.InstancedBufferGeometry();
     g.index = geo.index; for (const k of ['position', 'normal', 'color', 'aData']) g.setAttribute(k, geo.attributes[k]);
     this.data = new Float32Array(max * STRIDE);
@@ -85,7 +85,8 @@ export class Batch {
     const ud = geo.userData;
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG,
-      uniforms: { ...U, uPiv: { value: ud.pivots }, uCenter: { value: new THREE.Vector3(...ud.center) }, uH: { value: ud.height }, uVs: { value: ud.vs }, uAnim: { value: anim }, uLean: { value: lean } },
+      uniforms: { ...U, uPiv: { value: ud.pivots }, uCenter: { value: new THREE.Vector3(...ud.center) }, uH: { value: ud.height }, uVs: { value: ud.vs }, uAnim: { value: anim }, uLean: { value: lean }, uZ: { value: zombie } // 丧尸受击闪毒绿白，避免整只闪成人类的白
+      },
     });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false;
     this.max = max; this.n = 0; this.geo = g; this.ud = ud;

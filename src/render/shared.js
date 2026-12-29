@@ -17,8 +17,8 @@ vec3 pointLights(vec3 p, vec3 n){
   return c/(1.+.42*max(c.r,max(c.g,c.b))); // 多光叠加时软压缩，避免中心过曝
 }
 vec3 baseLight(vec3 n){
-  vec3 moon=mix(vec3(1.05,1.08,1.35),vec3(1.12,.56,.70),uBlood);
-  vec3 sky=mix(vec3(.50,.52,.86),vec3(.62,.30,.56),uBlood), gr=mix(vec3(.26,.16,.42),vec3(.42,.08,.16),uBlood);
+  vec3 moon=mix(vec3(1.05,1.08,1.35),vec3(1.02,.92,1.0),uBlood);
+  vec3 sky=mix(vec3(.50,.52,.86),vec3(.58,.44,.70),uBlood), gr=mix(vec3(.26,.16,.42),vec3(.42,.08,.16),uBlood);
   return moon*max(dot(n,normalize(vec3(.42,.78,.55))),0.)*.78+mix(gr,sky,n.y*.5+.5)*.72;
 }`;
 const c = new THREE.Color();

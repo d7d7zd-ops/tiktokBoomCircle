@@ -8,13 +8,13 @@ export function renderIcons() {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true }); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // 一次性离屏渲染器，用完即毁
   const size = 200, scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(26, 1, .1, 100), cache = {}, out = {};
   const G = (f, ...a) => { const k = f.name + a.join(); return cache[k] ||= f(...a).build(); };
-  const Z = (k = 0, x = 0, y = 0, z = 0, s = 1, yaw = .35) => ({ g: G(M.zombieElite, k), x, y, z, s, yaw, tint: [1, .25, .5] });
+  const Z = (k = 0, x = 0, y = 0, z = 0, s = 1, yaw = .35) => ({ g: G(M.zombieElite, k), x, y, z, s, yaw, tint: [.1, .02, .32] });
   const at = (f, x, y, z, s = 1, yaw = 0, pitch = 0, roll = 0, args = []) => ({ g: G(f, ...args), x, y, z, s, yaw, pitch, roll });
   const num = (t, x, y, z, s = 1) => ({ g: G(M.smallNum, t), x, y, z, s });
   const fan = (n, sc, r, f = M.rubberChicken) => Array.from({ length: n }, (_, i) => { const a = (i / (n - 1) - .5) * 2.3; return at(f, Math.sin(a) * r, Math.cos(a) * r * .8 - .6, 0, sc, .5, -.3, -a * .8); });
   const DEF = {
-    human: [{ g: G(M.human, 1), tint: [1, .15, .3], yaw: .35, x: 0, y: 0, z: 0, s: 1 }], zombie: [Z(0)],
-    humanFull: [{ g: G(M.human, 0), yaw: .5, x: -.2, y: 0, z: 0, s: 1 }, at(M.gunChicken, -.2, 0, 0, 1, .5)], zombieFull: [Z(1, 0, 0, 0, 1, -.45)],
+    human: [{ g: G(M.human, 1), tint: [.013, .28, 1], yaw: .35, x: 0, y: 0, z: 0, s: 1 }], zombie: [Z(0)],
+    humanFull: [{ g: G(M.human, 0), tint: [.013, .28, 1], yaw: .5, x: -.2, y: 0, z: 0, s: 1 }, at(M.gunChicken, -.2, 0, 0, 1, .5)], zombieFull: [Z(1, 0, 0, 0, 1, -.45)],
     chicken: [at(M.rubberChicken, 0, 0, 0, 1, .7)], pizza: [at(M.pizza, 0, 0, 0, 1, .4, .75), at(M.flame, 1.0, -.3, -.6, .5)],
     speaker: [at(speakerOnly, 0, 0, 0, 1, .45)], plunger: [at(M.plunger, 0, 0, 0, 1, 1.0, -.7), at(M.burst, .1, .3, -1.2, .62)],
     bounce: [at(M.wallBlock, 1.15, 0, -.3, .9, -.5), at(M.bowlingBall, -.55, .2, .4, .92, .5)],

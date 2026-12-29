@@ -19,10 +19,10 @@ export class Hud {
     this.flushFeed(dt);
   }
   /* 大厅 */
-  onLobby() { document.querySelectorAll('.mods').forEach((m) => m.replaceChildren()); $('#lobby').classList.add('on'); $('#result').classList.remove('on'); $('#clock').classList.remove('blood'); $('#nH').textContent = $('#nZ').textContent = '0'; this.n = { human: 0, zombie: 0 }; this.closeVote(); this.audio.level = 0; }
-  onJoin(u) { this.n[u.side]++; $(u.side === 'human' ? '#nH' : '#nZ').textContent = this.n[u.side]; }
+  onLobby() { document.querySelectorAll('.mods').forEach((m) => m.replaceChildren()); $('#lobby').className = 'on'; $('#strips').classList.remove('on'); $('#sH').textContent = $('#sZ').textContent = '0'; $('#result').classList.remove('on'); $('#clock').classList.remove('blood'); $('#nH').textContent = $('#nZ').textContent = '0'; this.n = { human: 0, zombie: 0 }; this.closeVote(); this.audio.level = 0; }
+  onJoin(u) { this.n[u.side]++; $(u.side === 'human' ? '#nH' : '#nZ').textContent = $(u.side === 'human' ? '#sH' : '#sZ').textContent = this.n[u.side]; }
   lobby(t) { const n = Math.max(0, Math.ceil(t)); if (n === this.lastCd) return; this.lastCd = n; const c = $('#cd'); c.textContent = n || ''; c.classList.remove('hot'); if (n <= 3 && n) { void c.offsetWidth; c.classList.add('hot'); this.audio.play('count'); } }
-  onStart() { $('#lobby').classList.remove('on'); this.audio.level = 1; this.ban('BOOM!', this.ic.humanFull, '#ff7a1a', this.ic.zombieFull); }
+  onStart() { const L = $('#lobby'); L.classList.add('fold'); $('#strips').classList.add('on'); setTimeout(() => L.classList.contains('fold') && (L.className = ''), 380); /* 大方框收拢成血条下的扁横幅 */ this.audio.level = 1; this.ban('BOOM!', this.ic.humanFull, '#ff7a1a', this.ic.zombieFull); }
   phase(p) { this.audio.level = p + 1; if (p === 2) { $('#clock').classList.add('blood'); this.ban('×2', this.ic.skull, '#ff1f3d', this.ic.fire); } else this.ban('×1.5', this.ic.zombie, '#9d4edd', this.ic.human); }
   ban(text, img, color, img2) { const b = el('div', 'bn'); b.style.setProperty('--b', color); const i = (s) => { const m = new Image(); m.src = s; return m; }; b.append(i(img), el('strong', '', text)); if (img2) b.append(i(img2)); $('#banner').replaceChildren(b); clearTimeout(this.bt); this.bt = setTimeout(() => b.remove(), 2100); }
   banner(kind) { this.ban(kind === 'pig' ? '+2' : '!!!', this.ic[kind], kind === 'pig' ? '#e0a000' : '#ff1f3d', this.ic[kind]); }

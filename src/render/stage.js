@@ -29,8 +29,8 @@ export class Stage {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
     r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping;
     this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x05060f);
-    this.camera = new THREE.PerspectiveCamera(32, 9 / 16, 10, 160);
-    this.D = 68; this.pitch = 58 * Math.PI / 180; this.look = new THREE.Vector3(0, 0, -.6);
+    this.camera = new THREE.PerspectiveCamera(32, 9 / 16, 20, 220);
+    this.D = 90; this.pitch = 58 * Math.PI / 180; this.look = new THREE.Vector3(0, 0, -.8);
     this.zoom = 1; this.q = 0; this.auto = true; this.acc = 0; this.frames = 0; this.good = 0;
     this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
     this.composer.addPass(new RenderPass(this.scene, this.camera));

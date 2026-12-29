@@ -8,8 +8,9 @@ import { RV } from './rv.js';
 import { draw, newMods, HUMAN_CARDS, ZOMBIE_CARDS } from './roguelike.js';
 import { rand, TAU, clamp, pick, hash } from '../util.js';
 
-const PALETTE = [0xff2a54, 0xffd60a, 0x00f5d4, 0xff7a1a, 0xff3df0, 0x5a8cff, 0x9d4edd, 0x43e02a, 0xffffff];
-const DEAL = { h: 1, z: .87 }; // 两阵营基础输出的平衡系数（用批量模拟对局校准）
+// 个人配色只在本阵营色盘内变化
+const PALETTE = { human: [0x1e90ff, 0x1878e0, 0x3aa4ff, 0x1668c8], zombie: [0x3b2854, 0x5a2a9a, 0x2e2c38, 0x7a2fc4], none: [0x5a607a] };
+const DEAL = { h: 1, z: 1.08 }; // 两阵营基础输出的平衡系数（用批量模拟对局校准）
 
 export class Game {
   constructor({ scene, fx, words, env, audio, ui, stage }) {
@@ -23,7 +24,7 @@ export class Game {
     this.state = 'lobby'; this.t = MATCH.lobby; this.time = 0; this.hpH = this.hpZ = this.maxHp; this.modsH = newMods('human'); this.modsZ = newMods('zombie'); this.vote = null; this.voteIdx = 0; this.winner = null; this.combo = 0; this.comboT = 0; this.kills = 0; this.lastPhase = 0; this.eventAt = rand(...MATCH.eventWindow); this.finT = 0; this.raw = 0; this.rate = 90;
     this.users.clear(); this.squad.reset(); this.horde.reset(); this.weapons.reset(); this.events.reset(); this.rv.reset(); this.timeScale = 1; this.ui.onLobby(); this.matchNo++;
   }
-  start() { this.state = 'play'; this.time = 0; this.ui.onStart(); this.audio.play('start'); this.fx.flash += .4; this.fx.addShake(.4); this.fx.ring(0, 0, 1, 14, 0x00f5d4, .8, 0, 2); }
+  start() { this.state = 'play'; this.time = 0; this.ui.onStart(); this.audio.play('start'); this.fx.flash += .4; this.fx.addShake(.4); this.fx.ring(0, 0, 1, 14, 0x1e90ff, .8, 0, 2); }
   finish(winner) {
     if (this.state !== 'play') return; this.state = 'finale'; this.winner = winner; this.finT = 0; this.seq = 0; this.vote = null; this.ui.onFinale(winner); this.audio.play('finale'); this.fx.flash += .6; this.fx.chroma += 1.2; this.fx.hitstop = .12; this.events.reset();
     if (winner === 'human') { this.horde.doomAll(); this.weapons.pulse(); }
@@ -34,21 +35,23 @@ export class Game {
   }
 
   /* ── 弹幕入口 ── */
-  user(u) { let o = this.users.get(u.id); if (!o) { const h = hash(u.id); o = { id: u.id, name: u.name, avatar: u.avatar, side: null, look: h >>> 4, hex: PALETTE[h % PALETTE.length], rgb: rgb(PALETTE[h % PALETTE.length]), score: 0, kills: 0, boost: 0, cd: 0 }; this.users.set(u.id, o); } return o; }
+  user(u) { let o = this.users.get(u.id); if (!o) { const h = hash(u.id); o = { id: u.id, name: u.name, avatar: u.avatar, side: null, look: h >>> 4, h, hex: PALETTE.none[0], rgb: rgb(PALETTE.none[0]), born: -9, pop: -9, gift: -99, score: 0, kills: 0, boost: 0, cd: 0 }; this.users.set(u.id, o); } return o; }
   onChat(msg) {
     const u = this.user(msg.user), s = msg.text.trim().normalize('NFKC').toUpperCase(); let cmd = null;
     if (s === '1' || s === 'H' || s === 'HUMAN') cmd = 'human'; else if (s === '2' || s === 'Z' || s === 'ZOMBIE') cmd = 'zombie'; else if (s === 'A' || s === 'B' || s === 'C') cmd = s;
     if (cmd === 'human' || cmd === 'zombie') {
       if (this.state === 'finale' || this.state === 'results') return cmd;
-      if (!u.side) { u.side = cmd; if (cmd === 'human') { this.squad.join(u); } else this.horde.joinElite(u); this.ui.onJoin(u); }
+      if (!u.side) { u.side = cmd; u.hex = PALETTE[cmd][u.h % 4]; u.rgb = rgb(u.hex); if (cmd === 'human') { this.squad.join(u); } else this.horde.joinElite(u); this.ui.onJoin(u); }
       else if (u.side === cmd) this.cheer(u); // 重复扣自己阵营 = 应援爆发
     } else if (cmd && this.vote && u.side) { this.vote[u.side].by.set(u.id, 'ABC'.indexOf(cmd)); this.ui.onVoteCast(u.side); }
     else if (!cmd) { const h = this.squad.list.find((h) => h.user === u); if (h) { h.say = 2.6; h.text = msg.text; } const z = this.horde.list.find((z) => z.user === u); if (z) { z.say = this.fx.now + 2.6; z.text = msg.text; } }
     return cmd;
   }
+  /** 礼物：仅让昵称常驻显示 10 秒，暂无数值效果 */
+  onGift(msg) { this.user(msg.user).gift = this.fx.now; }
   cheer(u) {
     if (u.cd > this.fx.now) return; u.cd = this.fx.now + 6;
-    if (u.side === 'human') { const h = this.squad.list.find((h) => h.user === u); if (h) { h.cheer = 3.5; h.say = 1.5; h.text = '🔥'; this.fx.pillar(h.x, h.z, 0xffd60a, .6, 6); } else { u.boost = 1; this.squad.join(u); } }
+    if (u.side === 'human') { const h = this.squad.list.find((h) => h.user === u); if (h) { h.cheer = 3.5; h.say = 1.5; h.text = '🔥'; this.fx.pillar(h.x, h.z, 0xffb800, .6, 6); } else { u.boost = 1; this.squad.join(u); } }
     else { const z = this.horde.list.find((z) => z.user === u); if (z) { z.hp = Math.min(z.max, z.hp + z.max * .35); z.spd = Math.min(1.8, z.spd * 1.25); z.sq = .4; this.fx.pillar(z.x, z.z, 0x39ff14, .9, 7); } else { u.boost = 1; const q = this.horde.queue.find((q) => q.user === u); if (q) q.t -= 1.5; } }
   }
   onBench() {} // 轮换下场者保留积分，再次扣 1 可重返
@@ -65,9 +68,10 @@ export class Game {
   }
   hitRV(d, x, y, z, user, big) { if (big) d /= this.deal.z; if (this.state !== 'play') return; d *= this.deal.z; this.raw += big ? 0 : d / 2; const v = d * (big ? 1 : this.pace('zombie')); this.hpH = Math.max(0, this.hpH - v); if (user) user.score += v; this.rv.hurt(x, y, z, d > 25); this.ui.hurt('human', d > 25); this.dealt && (this.dealt.z += d); if (this.hpH <= 0) this.finish('zombie'); }
   drainZ(d, user, big) { if (this.state !== 'play') return; d *= this.deal.h; this.raw += big ? 0 : d / 2; const v = d * (big ? 1 : this.pace('human')); this.hpZ = Math.max(0, this.hpZ - v); if (user) user.score += v; this.ui.hurt('zombie', d > 40); this.dealt && (this.dealt.h += d); if (this.hpZ <= 0) this.finish('human'); }
-  onKill(z) { this.kills++; this.combo++; this.comboT = .9; const u = z.by?.user; if (u) u.kills++; this.drainZ(z.kind === 1 ? DMG.eliteKill : z.kind === 2 ? DMG.smallKill * .6 : DMG.smallKill, u); }
+  onKill(z) { this.kills++; this.combo++; this.comboT = .9; const u = z.by?.user; if (u) { u.kills++; if (z.kind === 1) u.pop = this.fx.now; } // 击杀精英时飘名 2 秒
+     this.drainZ(z.kind === 1 ? DMG.eliteKill : z.kind === 2 ? DMG.smallKill * .6 : DMG.smallKill, u); }
   hitNest(i, d, user, big) {
-    const n = ARENA.nests[i], f = this.env.nestFx[i], fx = this.fx; if (!n) return; f.flash = 1; f.sq = 1.2; f.w = 0; this.drainZ(d, user, big); fx.explode(n.x, 2, n.z + .4, 1.7, 0x9d4edd); fx.jelly(n.x, 1.5, n.z, 16, 1.5); fx.ring(n.x, n.z, .5, 5, 0x9d4edd, .45); fx.addShake(.2); this.words.pop('BOOM!', n.x * .86, 5, n.z, 1, .45, fx.now); this.audio.play('nest');
+    const n = ARENA.nests[i], f = this.env.nestFx[i], fx = this.fx; if (!n) return; f.flash = 1; f.sq = 1.2; f.w = 0; this.drainZ(d, user, big); fx.explode(n.x, 2, n.z + .4, 1.7, 0x9d4edd); fx.jelly(n.x, 1.5, n.z, 16, 1.5); fx.ring(n.x, n.z, .5, 5, 0x9d4edd, .45); fx.addShake(.2); this.words.pop('BOOM!', n.x * .82, 5, n.z, 1, .45, fx.now); this.audio.play('nest');
   }
   /* ── 肉鸽 ── */
   startVote() {
@@ -82,7 +86,7 @@ export class Game {
   }
   apply(side, key) {
     const m = side === 'human' ? this.modsH : this.modsZ, def = (side === 'human' ? HUMAN_CARDS : ZOMBIE_CARDS)[key]; if (!def || m[key] >= def.max) return; m[key]++; this.ui.addMod(side, key, m[key]);
-    if (side === 'human') { this.rv.setStage(Object.values(m).reduce((a, b) => a + b, 0)); for (const h of this.squad.list) { h.sq = .5; h.flash = .8; } this.fx.ring(0, 0, 1, 9, 0x2ea8ff, .6, 0, 2); }
+    if (side === 'human') { this.rv.setStage(Object.values(m).reduce((a, b) => a + b, 0)); for (const h of this.squad.list) { h.sq = .5; h.flash = .8; } this.fx.ring(0, 0, 1, 9, 0x1e90ff, .6, 0, 2); }
     else for (let i = 0; i < 4; i++) { const n = ARENA.nests[i]; this.env.nestFx[i].sq = 1.2; this.env.nestFx[i].w = 0; this.fx.pillar(n.x, n.z, 0x39ff14, 1.8, 16); }
   }
   golden(side) { this.ui.golden(side); const m = side === 'human' ? this.modsH : this.modsZ; let d = draw(side, m, 2); for (const k of d) this.apply(side, k); }
@@ -103,10 +107,10 @@ export class Game {
     } else if (this.state === 'finale') {
       this.finT += rdt; const k = Math.floor(this.finT / .22); if (k !== this.seq && this.finT < 2.6) { this.seq = k;
         if (this.winner === 'human') { const n = ARENA.nests[k % 4]; fx.explode(n.x + rand(-1, 1), rand(1, 3), n.z, 3.4, k % 2 ? 0x9d4edd : 0x39ff14); fx.jelly(n.x, 2, n.z, 40, 2); this.env.nestFx[k % 4].flash = 1; }
-        else { fx.explode(rand(-2.6, 2.6), rand(.5, 3), rand(-1.4, 1.4), rand(2, 4), pick([0xff5a1a, 0xff2a54, 0xffd23a])); this.rv.flash = 1; if (k === 7) { this.rv.destroy(); fx.explode(0, 1, 0, 6, 0xff5a1a); fx.explode(0, 3, 0, 5, 0xffd23a); fx.firework(0, 2, 0, 6); fx.ring(0, 0, 1, 18, 0xff5a2a, 1, 0, 2.4); fx.flash += .7; this.words.pop('BOOM!', 0, 6, 0, 2.4, 0, fx.now); for (const h of this.squad.list) { h.vy = rand(12, 20); h.frog = 6; } } }
+        else { fx.explode(rand(-2, 2), rand(.5, 2.4), rand(-1.4, 1.4), rand(2, 4), pick([0xff5a1a, 0xff2a54, 0xffd23a])); this.rv.flash = 1; if (k === 7) { this.rv.destroy(); fx.explode(0, 1, 0, 6, 0xff5a1a); fx.explode(0, 3, 0, 5, 0xffd23a); fx.firework(0, 2, 0, 6); fx.ring(0, 0, 1, 18, 0xff5a2a, 1, 0, 2.4); fx.flash += .7; this.words.pop('BOOM!', 0, 6, 0, 2.4, 0, fx.now); for (const h of this.squad.list) { h.vy = rand(12, 20); h.frog = 6; } } }
         fx.addShake(.35); fx.chroma += .3; this.audio.play('boom'); }
       if (this.finT > 4) this.results();
-    } else { this.t -= dt; if (this.t <= 0) this.toLobby(); else if (Math.random() < dt * 2.6 && this.winner === 'human') { fx.firework(rand(-8, 8), rand(3, 6), rand(-12, 8), rand(3, 5)); this.audio.play('crackle'); } }
+    } else { this.t -= dt; if (this.t <= 0) this.toLobby(); else if (Math.random() < dt * 2.6 && this.winner === 'human') { fx.firework(rand(-10, 10), rand(3, 6), rand(-16, 12), rand(3, 5)); this.audio.play('crackle'); } }
     if ((this.comboT -= dt) <= 0) this.combo = 0;
     this.squad.update(dt); this.horde.update(dt); this.weapons.update(dt); this.events.update(dt); this.rv.update(dt, fx.now);
     this.timeScale = this.state === 'finale' && this.finT < 3 ? .3 : 1; if (fx.hitstop > 0) this.timeScale = Math.min(this.timeScale, .08);
@@ -115,8 +119,8 @@ export class Game {
   /** 环境灯光 */
   lights(t, rdt) {
     const L = U.uLP.value, C = U.uLC.value, beat = U.uBeat.value, p = Math.exp(-(beat % 1) * 4), tgt = this.phase === 2 ? 1 : 0; U.uBlood.value += (tgt - U.uBlood.value) * Math.min(1, rdt * 1.6); const b = U.uBlood.value;
-    ARENA.nests.forEach((n, i) => { L[i].set(n.x * .93, 1.6, n.z * .93 + .8, 8.5); const f = 1.5 + Math.sin(t * 3 + i * 2) * .3 + (this.lowZ ? Math.sin(t * 22 + i) * 1.1 : 0); C[i].set((.62 + b * .5) * f, .16 * f + (i % 2 ? .5 : .15), (1.15 - b * .45) * f); });
-    const hue = Math.floor(beat) % 4, D = [[1.8, .3, 1.3], [.2, 1.5, 1.4], [1.7, 1.1, .2], [.8, .4, 1.9]][hue]; L[4].set(0, 5.5, 1.5, 12.5); const k = this.rv.dead ? .1 : .5 + p * .75 + (this.lowH ? .6 * (Math.sin(t * 18) > 0) : 0); if (this.lowH) C[4].set(2.2 * k, .5 * k, .2 * k); else C[4].set(D[0] * k, D[1] * k, D[2] * k);
+    ARENA.nests.forEach((n, i) => { L[i].set(n.x * .93, 1.6, n.z * .93 + .8, 8); const f = 1.5 + Math.sin(t * 3 + i * 2) * .3 + (this.lowZ ? Math.sin(t * 22 + i) * 1.1 : 0); C[i].set((.62 + b * .5) * f, .16 * f + (i % 2 ? .5 : .15), (1.15 - b * .45) * f); });
+    const hue = Math.floor(beat) % 4, D = [[1.5, 1.1, .5], [.5, 1, 1.9], [1.5, 1.2, .7], [.4, .9, 1.8]][hue]; L[4].set(0, 4.6, 1, 8); const k = this.rv.dead ? .1 : .5 + p * .75 + (this.lowH ? .6 * (Math.sin(t * 18) > 0) : 0); if (this.lowH) C[4].set(2.2 * k, .5 * k, .2 * k); else C[4].set(D[0] * k, D[1] * k, D[2] * k);
   }
   render(t) { const sh = this.env.shadow; sh.begin(); this.squad.render(sh); this.horde.render(sh); this.weapons.render(sh); this.events.render(sh); this.rv.render(sh, t); sh.end(); }
 }
