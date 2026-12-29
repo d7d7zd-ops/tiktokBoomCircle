@@ -1,0 +1,11 @@
+export const TAU = Math.PI * 2;
+export const rand = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+export const irand = (n) => (Math.random() * n) | 0;
+export const pick = (a) => a[(Math.random() * a.length) | 0];
+export const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+export const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+export const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = irand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const elasticOut = (t) => t <= 0 ? 0 : t >= 1 ? 1 : 2 ** (-10 * t) * Math.sin((t * 10 - 0.75) * TAU / 3) + 1;
+export const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.codePointAt(0), 16777619); return h >>> 0; };

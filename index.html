@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>像素尸潮大暴走 Boom Circle</title>
+<meta name="claude:search" content="A vertical 9:16 voxel arcade battle game for livestreams, drawn in neon 3D. Humans around a disco camper van fight waves of goofy zombies from four subway nests; simulated live-chat messages pick sides and vote on roguelike upgrades. Includes a control panel for typing chat messages, changing the crowd and triggering events. Similar to TikTok interactive danmaku games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#05060f">
+</head>
+<body>
+<div id="app">
+  <main id="stage">
+    <canvas id="gl"></canvas><canvas id="labels"></canvas>
+    <div id="hud">
+      <header id="top">
+        <div class="bar human"><img class="face" id="faceH" alt=""><div class="track"><i class="ghost"></i><i class="fill"></i><b class="pct">100</b></div></div>
+        <div id="clock"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44"/><circle id="energy" cx="50" cy="50" r="44" pathLength="100"/></svg><span id="time">3:00</span></div>
+        <div class="bar zombie"><div class="track"><i class="ghost"></i><i class="fill"></i><b class="pct">100</b></div><img class="face" id="faceZ" alt=""></div>
+      </header>
+      <div id="mods"><div class="mods human"></div><div class="mods zombie"></div></div>
+      <div id="combo"><b></b><span>KO</span></div>
+      <section class="cards human" id="cardsH"></section>
+      <section class="cards zombie" id="cardsZ"></section>
+      <div id="lobby"><div class="join human"><img id="joinH" alt=""><kbd>1</kbd><em id="nH">0</em></div><div id="cd">10</div><div class="join zombie"><img id="joinZ" alt=""><kbd>2</kbd><em id="nZ">0</em></div></div>
+      <div id="banner"></div>
+      <div id="result"></div>
+      <div id="feed"></div>
+      <div id="flashH"></div><div id="flashZ"></div>
+      <button id="sound" aria-label="开启声音"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path class="on" d="M15 8.5a5 5 0 0 1 0 7M17.5 5.5a9 9 0 0 1 0 13"/><path class="off" d="M15.5 9.5l5 5m0-5l-5 5"/></svg></button>
+      <button id="gear" aria-label="打开弹幕模拟台"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg></button>
+    </div>
+    <div id="boot"><p>像素尸潮大暴走</p><div><i></i></div></div>
+  </main>
+  <aside id="panel"></aside>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
