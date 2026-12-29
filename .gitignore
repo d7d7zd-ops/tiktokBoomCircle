@@ -1,3 +1,9 @@
 node_modules
 dist
 .DS_Store
+
+# 录像只在对话里发送，不入库
+*.gif
+*.mp4
+*.webm
+*.mov
