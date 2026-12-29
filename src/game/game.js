@@ -10,7 +10,7 @@ import { rand, TAU, clamp, pick, hash } from '../util.js';
 
 // 个人配色只在本阵营色盘内变化
 const PALETTE = { human: [0x1e90ff, 0x1878e0, 0x3aa4ff, 0x1668c8], zombie: [0x3b2854, 0x5a2a9a, 0x2e2c38, 0x7a2fc4], none: [0x5a607a] };
-const DEAL = { h: 1, z: 2.5 }; // 两阵营基础输出的平衡系数（用批量模拟对局校准）
+const DEAL = { h: 1, z: 2.9 }; // 两阵营基础输出的平衡系数（用批量模拟对局校准）
 
 export class Game {
   constructor({ scene, fx, words, env, audio, ui, stage }) {
@@ -70,6 +70,7 @@ export class Game {
   hitRV(d, x, y, z, user, big) { if (big) d /= this.deal.z; if (this.state !== 'play') return; d *= this.deal.z; this.raw += big ? 0 : d / 2; const v = d * (big ? 1 : this.pace('zombie')); this.hpH = Math.max(0, this.hpH - v); if (user) user.score += v; this.rv.hurt(x, y, z, d > 60); this.ui.hurt('human', d > 60); this.dealt && (this.dealt.z += d); if (this.hpH <= 0) this.finish('zombie'); }
   drainZ(d, user, big) { if (this.state !== 'play') return; d *= this.deal.h; this.raw += big ? 0 : d / 2; const v = d * (big ? 1 : this.pace('human')); this.hpZ = Math.max(0, this.hpZ - v); if (user) user.score += v; this.ui.hurt('zombie', d > 40); this.dealt && (this.dealt.h += d); if (this.hpZ <= 0) this.finish('human'); }
   onKill(z) { this.kills++; this.combo++; if (this.fever <= 0) this.charge = Math.min(this.chargeCap, this.charge + 1); const u = z.by?.user; if (u) { u.kills++; if (z.kind === 1) u.pop = this.fx.now; } // 击杀精英时飘名 2 秒
+    if (z.kind === 1 || z.kind === 3) this.squad.drop(z);
      this.drainZ(z.kind === 1 ? DMG.eliteKill : z.kind === 2 ? DMG.smallKill * .6 : DMG.smallKill, u); }
   hitNest(i, d, user, big) {
     const n = ARENA.nests[i], f = this.env.nestFx[i], fx = this.fx; if (!n) return; f.flash = 1; f.sq = 1.2; f.w = 0; this.drainZ(d, user, big); fx.explode(n.x, 2, n.z + .4, 1.7, 0x9d4edd); fx.jelly(n.x, 1.5, n.z, 16, 1.5); fx.ring(n.x, n.z, .5, 5, 0x9d4edd, .45); fx.addShake(.2); this.words.pop('BOOM!', n.x * .82, 5, n.z, 1, .45, fx.now); this.audio.play('nest');
@@ -83,7 +84,7 @@ export class Game {
   endVote() {
     const v = this.vote; this.vote = v; const win = {};
     for (const s of ['human', 'zombie']) { const n = this.tally(s), m = Math.max(...n, 0), c = n.map((x, i) => (x === m ? i : -1)).filter((i) => i >= 0); const i = pick(c); win[s] = i; if (v[s].cards[i]) this.apply(s, v[s].cards[i]); }
-    this.vote = null; this.ui.closeVote(win); this.audio.play('upgrade');
+    this.vote = null; this.ui.closeVote(win); this.audio.play('upgrade'); this.rv.drift();
   }
   apply(side, key) {
     const m = side === 'human' ? this.modsH : this.modsZ, def = (side === 'human' ? HUMAN_CARDS : ZOMBIE_CARDS)[key]; if (!def || m[key] >= def.max) return; m[key]++; this.ui.addMod(side, key, m[key]);
@@ -124,7 +125,7 @@ export class Game {
     if (this.fever > 0) {
       const b0 = Math.floor(this.fever / .234); this.fever -= dt; if (Math.floor(this.fever / .234) !== b0) { this.rv.thump = .9; fx.punch = Math.max(fx.punch, .3); fx.ring(0, 0, 1, 7.5, 0xffb800, .3, 0, 1.4); this.audio.play('bass'); }
       fx.shake = Math.max(fx.shake, .3); if (this.fever <= 0) { this.fever = 0; this.combo = 0; this.charge = this.chargeCap = 0; this.ui.fever(false); this.audio.level = this.phase + 1; }
-    } else { this.chargeCap = Math.min(FEVER.need, this.chargeCap + FEVER.maxRate * dt); if (this.charge >= FEVER.need && !this.vote) { this.fever = FEVER.time; for (const h of this.squad.list) h.cd = Math.min(h.cd, rand(0, .15)); this.weapons.megaPulse(); this.ui.fever(true); this.words.pop('FEVER!', 0, 5, -9, 2, 0, fx.now); fx.punch += 1.6; fx.addShake(.7); fx.flash += .22; fx.chroma += .6; fx.hitstop = .06; this.audio.play('fever'); this.audio.level = 3; } }
+    } else { this.chargeCap = Math.min(FEVER.need, this.chargeCap + FEVER.maxRate * dt); if (this.charge >= FEVER.need && !this.vote) { this.fever = FEVER.time; for (const h of this.squad.list) h.cd = Math.min(h.cd, rand(0, .15)); this.weapons.megaPulse(); this.rv.drift(); this.ui.fever(true); this.words.pop('FEVER!', 0, 5, -9, 2, 0, fx.now); fx.punch += 1.6; fx.addShake(.7); fx.flash += .22; fx.chroma += .6; fx.hitstop = .06; this.audio.play('fever'); this.audio.level = 3; } }
     U.uFever.value += ((this.fever > 0 ? 1 : 0) - U.uFever.value) * Math.min(1, rdt * 9);
   }
   /** 环境灯光 */

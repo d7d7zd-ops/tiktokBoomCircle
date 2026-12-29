@@ -5,7 +5,7 @@ import { rand, TAU, pick, clamp, angDiff } from '../util.js';
 import { ST } from './horde.js';
 
 // 争夺权重：猪按双方累计贡献判定归属；滚筒按推力（用批量模拟校准到约五五开）
-export const EV = { pigH: .4, barH: .038, barZ: .26 };
+export const EV = { pigH: .8, barH: .075, barZ: .26 };
 /** 中立物理争夺：黄金宝箱猪 / 巨型炸药滚筒 */
 export class Events {
   constructor(game, scene) { this.g = game; this.bP = new Batch(M.pig().build(), 1, 3); this.bB = new Batch(M.barrel().build(.14), 1); scene.add(this.bP.mesh, this.bB.mesh); this.reset(); }

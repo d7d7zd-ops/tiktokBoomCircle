@@ -16,7 +16,7 @@ export function renderIcons() {
     human: [{ g: G(M.human, 1), tint: [.013, .28, 1], yaw: .35, x: 0, y: 0, z: 0, s: 1 }], zombie: [Z(0)],
     humanFull: [{ g: G(M.human, 0), tint: [.013, .28, 1], yaw: .5, x: -.2, y: 0, z: 0, s: 1 }, at(M.gunChicken, -.2, 0, 0, 1, .5)], zombieFull: [Z(1, 0, 0, 0, 1, -.45)],
     chicken: [at(M.rubberChicken, 0, 0, 0, 1, .7)], pizza: [at(M.pizza, 0, 0, 0, 1, .4, .75), at(M.flame, 1.0, -.3, -.6, .5)],
-    speaker: [at(speakerOnly, 0, 0, 0, 1, .45)], plunger: [at(M.plunger, 0, 0, 0, 1, 1.0, -.7), at(M.burst, .1, .3, -1.2, .62)],
+    speaker: [at(M.rvSpeaker, 0, 0, 0, 1, .45)], plunger: [at(M.plunger, 0, 0, 0, 1, 1.0, -.7), at(M.burst, .1, .3, -1.2, .62)],
     bounce: [at(M.wallBlock, 1.15, 0, -.3, .9, -.5), at(M.bowlingBall, -.55, .2, .4, .92, .5)],
     size2: [at(M.bowlingBall, -.2, .1, -.3, 1.35, .4), at(M.bowlingBall, -1.35, -.75, 1, .5, .4), num('×2', .65, -1.15, 1.6, 1.15)],
     scatter: [...fan(5, .52, 1.35), num('+4', .1, -1.35, 1.2, 1)], lightning: [at(M.bolt, 0, 0, 0, 1, .35)],
@@ -27,9 +27,8 @@ export function renderIcons() {
     fridge: [Z(0, 0, 0, 0, 1, .4), at(M.fridgeBody, 0, 0, 0, 1, .4), at(M.fridgeDoor, 0, 0, 0, 1, .4)],
     split: [Z(2, 0, .5, -1.2, 1, .1), ...[-1.6, -.55, .55, 1.6].map((x, i) => ({ g: G(M.zombieSmall, i % 3), x, y: -.35, z: 1.5, s: .62, yaw: x * -.15 }))],
     belly: [Z(1, 0, 0, 0, 1, .35), at(M.discoBelly, 0, 0, 0, 1, .35)],
-    pig: [at(M.pig, 0, 0, 0, 1, .7)], barrel: [at(M.barrel, 0, 0, 0, 1, .4, .3), at(M.flame, 1.6, .2, .4, .5)], skull: [Z(2, 0, 0, 0, 1, .2)], rv: [at(M.rvBase, 0, 0, 0, 1, -.5)],
+    pig: [at(M.pig, 0, 0, 0, 1, .7)], barrel: [at(M.barrel, 0, 0, 0, 1, .4, .3), at(M.flame, 1.6, .2, .4, .5)], skull: [Z(2, 0, 0, 0, 1, .2)], rv: [at(M.rvBase, 0, 0, 0, 1, -.5), at(M.rvSpeaker, -1.65, 2.5, -.9, 1, -.5), at(M.rvSpeaker, 1.21, 2.5, .66, 1, -.5)],
   };
-  function speakerOnly() { const v = M.rvBase(), o = new v.constructor(); for (const c of v.m.values()) if (c.x >= -20 && c.x < -10 && c.y >= 20 && c.z >= -5 && c.z < 6) o.m.set(o.m.size, { ...c }); const r = new v.constructor(); for (const c of o.m.values()) r.set(c.x + 15, c.y - 20, c.z, c.c, c.e); return r; }
   renderer.setPixelRatio(1); renderer.setSize(size, size, false); renderer.setClearColor(0, 0); U.uDirect.value = 1;
   for (const k in DEF) {
     const parts = DEF[k], batches = [], bb = new THREE.Box3(), v = new THREE.Vector3(), e = new THREE.Euler(), m = new THREE.Matrix4(); scene.clear();

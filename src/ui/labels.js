@@ -16,7 +16,7 @@ export class Labels {
     const boxes = [], sides = [g.squad.list, g.horde.list.filter((z) => z.user)];
     if (g.state !== 'results') sides.forEach((list, side) => {
       const crowded = list.length > 8, top = [...list].sort((a, b) => b.user.score - a.user.score).slice(0, 5).filter((o) => o.user.score > 0), show = [];
-      for (const o of list) { const u = o.user, fresh = now - u.born < 3, gift = now - u.gift < 10, pop = now - u.pop < 2, r = top.indexOf(o); if (crowded && !fresh && !gift && !pop && r < 0) continue; show.push([gift ? 0 : r === 0 ? 1 : fresh ? 2 : pop ? 3 : r > 0 ? 3 + r : 9, o, r === 0]); }
+      for (const o of list) { const u = o.user, fresh = now - u.born < 3, gift = now - u.gift < 10, pop = now - u.pop < 2, r = top.indexOf(o); if (crowded && !fresh && !gift && !pop && !o.job && r < 0) continue; show.push([o.job ? -1 : gift ? 0 : r === 0 ? 1 : fresh ? 2 : pop ? 3 : r > 0 ? 3 + r : 9, o, r === 0]); }
       show.sort((a, b) => a[0] - b[0]);
       for (const [, o, crown] of show) {
         if (side && o.st === 4) continue; const f = o.f || {}, lift = side ? ((f.cart ? .62 : f.pogo ? 1.3 : 0) + (o.v === 0 ? 4.5 : 3.7)) * o.s : 1.9; this.stage.project(o.x, o.y + lift, o.z - lift * LEAN, P);
@@ -26,6 +26,7 @@ export class Labels {
         if (side) { const bw = w * .06 * d, bx = P.x * d - bw / 2, by = P.y * d, bh = w * .008 * d; c.fillStyle = '#080914'; c.fillRect(bx - d, by - d, bw + 2 * d, bh + 2 * d); c.fillStyle = '#39ff14'; c.fillRect(bx, by, bw * Math.max(0, o.hp / o.max), bh); if (o.shield > 0) { c.fillStyle = '#9d4edd'; c.fillRect(bx, by, bw * o.shield / o.shieldMax, bh); } }
       }
     });
+    for (const h of g.squad.list) if (h.job && h.job.t < 1.1) { const k = Math.min(1, h.job.t / .14) * (1 + .7 * Math.max(0, 1 - h.job.t / .3)), q = w * .0085 * d * k; this.stage.project(h.x, h.y + 2, h.z - 2 * LEAN, P); const x = P.x * d, y = P.y * d - w * .062 * d; const B = (a, b2, ww, hh, col) => { c.fillStyle = col; c.fillRect(x + a * q, y + b2 * q, ww * q, hh * q); }; B(-4, -5, 8, 10, '#1b0b2e'); B(-3, -4, 6, 8, '#ffd60a'); B(-1, 4, 2, 2, '#ffd60a'); B(-.8, -3, 1.6, 3.8, '#e0201b'); B(-.8, 1.8, 1.6, 1.4, '#e0201b'); } // 敢死队出动
     const bar = (o, y, k, a, b) => { this.stage.project(o.x, y, o.z, P); const bw = w * .16 * d, bh = w * .017 * d, x = P.x * d - bw / 2, yy = P.y * d; c.fillStyle = '#080914'; c.fillRect(x - 2 * d, yy - 2 * d, bw + 4 * d, bh + 4 * d); c.fillStyle = b; c.fillRect(x, yy, bw, bh); c.fillStyle = a; c.fillRect(x, yy, bw * k, bh); };
     const e = g.events; if (e.pig) bar(e.pig, 3.9 + e.pig.y, Math.max(0, e.pig.hp / e.pig.max), '#ffd60a', '#3a2a10'); if (e.barrel?.x !== undefined && !e.barrel.side) { bar(e.barrel, 4, Math.max(0, Math.min(1, (e.barrel.s - .3) / .66)), '#2ea8ff', '#39ff14'); text(String(Math.ceil(e.barrel.fuse)), P.x, P.y - w * .035, '#ff5a6a'); }
   }

@@ -1,7 +1,7 @@
 import { ARENA, DMG } from '../config.js';
 import { Batch } from '../render/batch.js';
 import * as M from '../voxel/models.js';
-import { rand, TAU, pick, clamp } from '../util.js';
+import { rand, TAU, pick, clamp, angDiff } from '../util.js';
 import { ST } from './horde.js';
 
 let BID = 1;
@@ -16,8 +16,10 @@ export class Weapons {
   get size() { return [1, 1.55, 2][this.m.size2]; }
 
   target(h, w) {
-    const H = this.g.horde, ev = this.g.events; if (ev.pig && Math.random() < .3) return ev.pig;
+    const g = this.g, H = g.horde, ev = g.events; if (ev.pig && Math.random() < .3) return ev.pig;
     if (Math.random() < .3 && w !== 'plunger') { const k = H.list.find((z) => z.kind === 4 && z.st === ST.WALK && Math.hypot(z.x, z.z) < 15 && Math.abs(Math.atan2(Math.sin(Math.atan2(z.x, z.z) - h.a), Math.cos(Math.atan2(z.x, z.z) - h.a))) < .7); if (k) return k; } // 优先点爆红桶
+    const run = g.squad.list.find((o) => o.job?.st && Math.abs(angDiff(h.a, Math.atan2(o.x, o.z))) < .8); if (run && Math.random() < .6) { const k = H.nearest(run.x, run.z, 4); if (k) return k; } // 掩护敢死队
+    if (w !== 'plunger' && Math.random() < .55) for (const b of g.rv.beam) if (Math.abs(angDiff(h.a, b)) < .75) { const k = H.nearest(Math.sin(b) * 8.5, Math.cos(b) * 8.5, 4); if (k) return k; } // 车灯照到哪就集火哪
     if (w === 'ball' && h.idx % 3 === 0) return ARENA.nests.reduce((b, n) => ((n.x - h.x * 4) ** 2 + (n.z - h.z * 4) ** 2 < (b.x - h.x * 4) ** 2 + (b.z - h.z * 4) ** 2 ? n : b)); // 1/3 保龄球手直轰母巢
     if (w === 'plunger') return H.nearest(Math.sin(h.a) * 8, Math.cos(h.a) * 8, 12, true) || H.nearest(Math.sin(h.a) * 8, Math.cos(h.a) * 8, 10);
     return H.nearest(Math.sin(h.a) * 7.5, Math.cos(h.a) * 7.5, w === 'ball' ? 18 : 12);
@@ -39,7 +41,7 @@ export class Weapons {
       const n = 1 + m.scatter * 4, d = .52 / (1 + m.scatter * .7);
       for (let i = 0; i < n && this.ch.length < 400; i++) { const b = a + (n > 1 ? (i / (n - 1) - .5) * (.7 + m.scatter * .25) : rand(-.09, .09)); this.ch.push({ x, z, y: .8, dx: Math.sin(b), dz: Math.cos(b), a: b, v: 25, t: 0, d, h }); }
       if (Math.random() < .5) fx.spark(x, 1.05, z, sx * rand(3, 9) + rand(-2, 2), rand(0, 3), sz * rand(3, 9) + rand(-2, 2), [2.6, 1.9, .3], .26, .16, 0, 3);
-      g.audio.play('chicken'); return .15;
+      g.audio.play('chicken'); return .115;
     }
     if (w === 'ball') {
       const r = .62 * this.size * (g.fever > 0 ? 1.5 : 1); this.balls.push({ id: BID++, x, z, vx: sx * 15.5, vz: sz * 15.5, r, roll: 0, hits: 0, b: m.bounce * 3, t: 0, h, nest: 0, ph: rand(TAU) });
@@ -121,7 +123,7 @@ export class Weapons {
   megaPulse() { const g = this.g, fx = g.fx; this.pulses.push({ id: BID++, x: 0, z: 0, r: .5, R: 24, v: 34 }); for (const [r, c, l] of [[25, 0xffb800, .75], [22, 0x00d8ff, .85], [18, 0xffffff, .6]]) fx.ring(0, 0, .5, r, c, l, 0, 2.6); fx.light(0, 3, 0, 0xffb800, 9, 18, .6); }
   pulse(x = 0, z = 0) { const g = this.g, R = x || z ? 5.5 : 9.6 + (this.size - 1) * 2; this.pulses.push({ id: BID++, x, z, r: .5, R }); const c = this.m.freeze ? 0xbfe8ff : 0xffb800; g.fx.ring(x, z, .5, R, c, R / 17 * 1.15, 0, 2); g.fx.ring(x, z, .3, R * .82, 0xff8a00, R / 17 * 1.3, 0, 1.6); g.fx.light(x, 2.5, z, c, 5, 12, .35); g.fx.addShake(.2); g.fx.punch += .25; g.rv.thump = 1; g.audio.play('bass'); }
   pop(p) {
-    p.dead = 1; const g = this.g; g.fx.firework(p.x, p.y, p.z, p.r); g.fx.explode(p.x, .5, p.z, p.r * .62, p.mini ? pick([0xff8a00, 0xffb800, 0xffd873]) : 0xff8a00, { smoke: !p.mini, light: !p.mini }); g.horde.blast(p.x, p.z, p.r, p.mini ? 3 : 9, p.mini ? 9 : 13, { by: p.h, type: 'plunger' }); g.events.tryHit(p.x, p.z, p.r, 5, rand(-1, 1), rand(-1, 1)); this.hitNests({ x: p.x, z: p.z, nest: 0, h: p.h }, DMG.nestPlunger * (p.mini ? .3 : 1), p.r * .5); g.audio.play(p.mini ? 'crackle' : 'boom');
+    p.dead = 1; const g = this.g; if (p.tnt) { g.horde.ignite(p.x, p.z, p.h); return; } g.fx.firework(p.x, p.y, p.z, p.r); g.fx.explode(p.x, .5, p.z, p.r * .62, p.mini ? pick([0xff8a00, 0xffb800, 0xffd873]) : 0xff8a00, { smoke: !p.mini, light: !p.mini }); g.horde.blast(p.x, p.z, p.r, p.mini ? 3 : 9, p.mini ? 9 : 13, { by: p.h, type: 'plunger' }); g.events.tryHit(p.x, p.z, p.r, 5, rand(-1, 1), rand(-1, 1)); this.hitNests({ x: p.x, z: p.z, nest: 0, h: p.h }, DMG.nestPlunger * (p.mini ? .3 : 1), p.r * .5); g.audio.play(p.mini ? 'crackle' : 'boom');
     if (!p.mini) { g.words.pop('BOOM!', p.x, 3.6, p.z, 1.1, .6, g.fx.now); g.fx.addShake(.26); const c = this.m.cluster; if (c) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, d = 3 + c * .8; this.pl.push({ st: 0, x: p.x, y: p.y, z: p.z, x0: p.x, y0: p.y, z0: p.z, tx: p.x + Math.sin(a) * d, tz: p.z + Math.cos(a) * d, t: 0, life: rand(.4, .55), r: 1.5, h: p.h, mini: 1, a }); } }
   }
   render(sh) {
@@ -130,11 +132,12 @@ export class Weapons {
     for (const c of this.ch) { T.push(c.x + c.dx * .5, c.y + .1, c.z + c.dz * .5, c.dx, c.dz, Math.min(7, c.t * c.v + .5), .36 * (1 + (S - 1) * .6), 2.6, 1.35, .16); this.bC.push(c.x, c.y - .2 + Math.sin(c.t * 9) * .12, c.z, .74 * (1 + (S - 1) * .6), c.a, Math.sin(c.t * 24) * .3, c.t * 11, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, Math.sin(c.t * 40) * .2); }
     for (const b of this.balls) { const v = Math.hypot(b.vx, b.vz), dx = b.vx / v, dz = b.vz / v, l = Math.min(b.mega ? 9 : 5, b.t * v); T.push(b.x, b.r * .7, b.z, dx, dz, l, b.r * 1.15, 1.5, .75, .08); if (b.mega) T.push(b.x, b.r * .9, b.z, dx, dz, l * .7, b.r * .55, .1, 1.5, 1.9); }
     for (const l of this.lz) { const k = l.t / .17; T.push(l.x + l.sx * l.L, .85, l.z + l.sz * l.L, l.sx, l.sz, l.L, .75 * k, 3, 1.5, .2, 1); T.push(l.x + l.sx * l.L, .9, l.z + l.sz * l.L, l.sx, l.sz, l.L, .4 * k, 3, 2.2, .8); }
+    for (const h of this.g.squad.list) if (h.dash > 0) for (let i = 0; i < 3; i++) { const a = h.yaw + i * TAU / 3, sx = Math.sin(a), sz = Math.cos(a); T.push(h.x + sx * 1.5, .8, h.z + sz * 1.5, sz, -sx, 2.4, .5, 2.8, 1.5, .25); }
     for (const h of this.g.squad.list) if (h.mz > 0) { const sx = Math.sin(h.yaw), sz = Math.cos(h.yaw), x = h.x + sx * 1.45, z = h.z + sz * 1.45, q = h.mzl * (.8 + Math.random() * .5); T.push(x + sx * 1.5 * q, .9, z + sz * 1.5 * q, sx, sz, 2 * q, .34 * q, 3.2, 1.9, .4, 1); T.push(x + sz * .85 * q, .9, z - sx * .85 * q, sz, -sx, 1.7 * q, .26 * q, 3.2, 1.9, .4, 1); }
     T.end();
     for (const b of this.balls) { this.bB.push(b.x, b.r, b.z, b.r * 2, Math.atan2(b.vx, b.vz), b.roll, b.ph); sh.push(b.x, b.z, b.r * 1.25, 0); }
     for (const [x, z, s] of this.zs || []) { this.bZ.push(x, .62, z, s, t * 16, 0, 0); sh.push(x, z, 1.05 * s, .5); }
-    for (const p of this.pl) if (p.t >= 0) this.bP.push(p.x, p.y, p.z, p.mini ? .55 : 1.05, p.a, p.st ? 0 : p.pt || 0, 0, 0, p.st && Math.sin(p.t * 40) > 0 ? .7 : 0, 0, 0, 0, 1, 1, 1, 0, 0, p.st ? Math.sin(p.t * 26) * .3 : 0);
+    for (const p of this.pl) if (p.tnt) this.g.squad.bL.tnt.push(p.x, p.y, p.z, 1.1, p.t * 9, p.t * 12); else if (p.t >= 0) this.bP.push(p.x, p.y, p.z, p.mini ? .55 : 1.05, p.a, p.st ? 0 : p.pt || 0, 0, 0, p.st && Math.sin(p.t * 40) > 0 ? .7 : 0, 0, 0, 0, 1, 1, 1, 0, 0, p.st ? Math.sin(p.t * 26) * .3 : 0);
     for (const b of [this.bC, this.bB, this.bP, this.bZ]) b.end();
   }
 }

@@ -42,6 +42,7 @@ void main(){
   vec3 R=reflect(-V,normalize(vec3((ns(p.xz*2.+uTime*.3)-.5)*.10,1.,(ns(p.zx*2.-uTime*.3)-.5)*.10)));
   for(int i=0;i<${11};i++){ vec3 d=uLP[i].xyz-q; float l=length(d), a=clamp(1.-l/uLP[i].w,0.,1.); a*=a; vec3 L=d/l;
     c+=uLC[i]*a*(alb*2.1+.012)*(.3+.7*L.y); vec3 L2=normalize(uLP[i].xyz-p); c+=uLC[i]*a*pow(max(dot(R,L2),0.),18.)*(.04+wet*.4); }
+  vec3 bm=beams(px); c+=bm*(alb*8.+vec3(.12))*(1.+wet*.8); // 房车大灯扫过路面
   c=mix(c,vec3(dot(c,vec3(.33)))*vec3(1.55,.42,.78)+vec3(.016,.0,.007),uBlood*.55); c+=wet*mix(vec3(.001,.002,.005),vec3(.012,.001,.004),uBlood);
   // 防守圈内：微亮的深蓝金属网格地台；圈外保持漆黑
   float r=length(px); 
@@ -89,20 +90,19 @@ export class Env {
   }
 }
 
-/** 脚底贴花：0 软影 · 1 人类实心蓝光圈 · 2 丧尸绿毒圈 */
+/** 脚底贴花：0 软影 · 2 丧尸绿毒圈 */
 class Shadows {
   constructor(scene) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
-    this.d = new Float32Array(480 * 4); this.a = new THREE.InstancedBufferAttribute(this.d, 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('i0', this.a); this.g = g; this.n = 0;
+    this.d = new Float32Array(1200 * 4); this.a = new THREE.InstancedBufferAttribute(this.d, 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('i0', this.a); this.g = g; this.n = 0;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: U.uTime },
       vertexShader: `attribute vec4 i0; varying vec2 v; varying float a,k; void main(){v=position.xz;k=floor(i0.w);a=fract(i0.w);gl_Position=projectionMatrix*viewMatrix*vec4(i0.x+position.x*i0.z,.04+k*.01,i0.y+position.z*i0.z,1.);}`,
       fragmentShader: `varying vec2 v; varying float a,k; uniform float uTime; void main(){ float d=length(v); if(d>1.) discard;
         if(k<.5) gl_FragColor=vec4(.0,.002,.01,smoothstep(1.,.45,d)*a);
-        else if(k<1.5) gl_FragColor=vec4(mix(vec3(.02,.20,.75),vec3(.25,.75,1.5),smoothstep(.68,.9,d)),a);
         else { float w=.82+.10*sin(atan(v.y,v.x)*5.+uTime*4.); if(d>w) discard; float e=smoothstep(w-.26,w-.06,d); gl_FragColor=vec4(mix(vec3(.01,.10,.02),vec3(.18,1.35,.08),e),a*(.55+.45*e)); } }` }));
     m.frustumCulled = false; m.renderOrder = 1; scene.add(m);
   }
   begin() { this.n = 0; }
-  push(x, z, r, y = 0, kind = 0) { if (this.n >= 480) return; const o = this.n++ * 4; this.d[o] = x; this.d[o + 1] = z; this.d[o + 2] = r; this.d[o + 3] = kind + Math.min(.95, (kind ? .92 : .72) / (1 + Math.max(0, y) * .45)); }
+  push(x, z, r, y = 0, kind = 0) { if (this.n >= 1200) return; const o = this.n++ * 4; this.d[o] = x; this.d[o + 1] = z; this.d[o + 2] = r; this.d[o + 3] = kind + Math.min(.95, (kind ? .92 : .72) / (1 + Math.max(0, y) * .45)); }
   end() { this.g.instanceCount = this.n; this.a.addUpdateRange(0, this.n * 4); this.a.needsUpdate = true; }
 }

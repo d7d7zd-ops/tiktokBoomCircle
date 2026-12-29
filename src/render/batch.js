@@ -23,7 +23,7 @@ void main(){
     if(part==6||part==7) { p.z-=rc*.55; mat2 m=R(-rc*.32); p.yz=pv.yz+vec2(.6,0.)+m*(p.yz-pv.yz-vec2(.6,0.)); }
     if(part==7){ mat2 m=R(ph*3.); p.xy=pv.xy+m*(p.xy-pv.xy); n.xy=m*n.xy; }
     if(part==1){ mat2 m=R(sin(ph)*.12*(1.+iAux.z)); p.xy=pv.xy+m*(p.xy-pv.xy); n.xy=m*n.xy; p.z-=rc*.12; }
-    if(part==4||part==5) p.y+=max(0.,sin(ph+(part==5?3.14159:0.)))*.12;
+    if(part==4||part==5){ float q=ph+(part==5?3.14159:0.); p.y+=max(0.,sin(q))*.12; if(amp>0.){ mat2 m=R(sin(q)*1.05*amp); p.yz=pv.yz+m*(p.yz-pv.yz); n.yz=m*n.yz; } }
     if(part==2||part==3) p.z-=rc*.3;
   } else if(uAnim==3){ // 四足小猪
     if(part==4||part==5){ mat2 m=R(sin(ph+p.z*3.+(part==5?3.14159:0.))*.9); p.yz=pv.yz+m*(p.yz-pv.yz); n.yz=m*n.yz; }

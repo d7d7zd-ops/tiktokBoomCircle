@@ -21,7 +21,7 @@ export class Horde {
     this.batches = [...this.bS, ...this.bE, this.bCart, this.bPogo, this.bFridge, this.bDoor, this.bBelly, this.bKeg, this.bBucket, this.bCone];
     this.props = []; // 被轰飞的冰箱门 / 铁桶 / 路锥
   }
-  reset() { this.bombs = []; this.kegT = 5; this.biters = 0; this.frame = 0; this.camT = 0; this.list = []; this.queue = []; this.props = []; this.acc = 0; }
+  reset() { this.surge = 0; this.surgeT = 0; this.bombs = []; this.kegT = 5; this.biters = 0; this.frame = 0; this.camT = 0; this.list = []; this.queue = []; this.props = []; this.acc = 0; }
   count(elite) { let n = 0; for (const z of this.list) if (elite ? !!z.user : !z.user) n++; return n; }
 
   make(kind, x, z) {
@@ -33,7 +33,7 @@ export class Horde {
   /** 从裂隙蹦出，或从屏幕边缘涌入 */
   spawnSmall() {
     if (Math.random() < .86) {
-      const n = pick(ARENA.nests), z = this.make(0, n.x + rand(-1, 1), n.z + rand(-.6, .6)); const a = Math.atan2(-n.x, -n.z) + rand(-.7, .7), s = rand(3, 9);
+      const n = Math.random() < .42 ? ARENA.nests[this.surge] : pick(ARENA.nests), z = this.make(0, n.x + rand(-1, 1), n.z + rand(-.6, .6)); const a = Math.atan2(-n.x, -n.z) + rand(-.7, .7), s = rand(3, 9);
       z.st = OUT; z.y = .4; z.vx = Math.sin(a) * s; z.vz = Math.cos(a) * s; z.vy = rand(6, 11); return z;
     }
     const e = irand(4), x = e === 0 ? -16.5 : e === 1 ? 16.5 : rand(-11, 11), zz = e < 2 ? rand(-18, 12) : e === 2 ? -30 : 23; return this.make(0, x, zz);
@@ -141,7 +141,8 @@ export class Horde {
     /* 涌出 */
     if (g.state === 'play') {
       let players = 0, small = 0; for (const z of this.list) z.user ? players++ : small++;
-      const tgt = Math.min(HORDE.maxSmall, HORDE.target[ph] * (g.time < 6 ? .35 + g.time / 9 : 1)); this.acc += dt * HORDE.spawnRate[ph] * (.55 + .9 * Math.max(0, Math.sin(g.time * 1.9))); // 一波一波决堤
+      const tgt = Math.min(HORDE.maxSmall, HORDE.target[ph] * (g.time < 6 ? .35 + g.time / 9 : 1)); if ((this.surgeT -= dt) <= 0) { this.surgeT = rand(5, 8); this.surge = (this.surge + 1 + irand(3)) % 4; } // 主攻方向轮换，逼人类换防
+      this.acc += dt * HORDE.spawnRate[ph] * (.55 + .9 * Math.max(0, Math.sin(g.time * 1.9))); // 一波一波决堤
       while (this.acc > 1) { this.acc--; if (small < tgt && this.list.length < HORDE.maxTotal) { this.spawnSmall(); small++; } }
       if ((this.kegT -= dt) <= 0) { this.kegT = rand(...HORDE.kegEvery); const n = pick(ARENA.nests), k = this.make(4, n.x, n.z), d = Math.hypot(n.x, n.z); k.st = OUT; k.vy = 8; k.vx = -n.x / d * 6; k.vz = -n.z / d * 6; k.spd = 1.05; // 红桶尸，裹在一团小尸里
         for (let i = 0; i < 18 && this.list.length < HORDE.maxTotal; i++) { const o = this.make(0, n.x + rand(-1.4, 1.4), n.z + rand(-1.4, 1.4)); o.st = OUT; o.vy = rand(6, 10); o.vx = k.vx + rand(-2.4, 2.4); o.vz = k.vz + rand(-2.4, 2.4); o.spd = rand(.98, 1.1); } }
@@ -150,13 +151,13 @@ export class Horde {
     }
     this.rebuild(); this.frame++; let bt = 0; for (const z of this.list) if (z.st === BITE || z.st === LEAP) bt++; this.biters = bt;
     for (const b of this.bombs) if ((b.t -= dt) <= 0) { b.dead = 1; this.detonate(b); } this.bombs = this.bombs.filter((b) => !b.dead);
-    const line = g.squad.lineR + .75, l = this.list;
+    const line = g.squad.lineR + .75, l = this.list, runners = g.squad.list.filter((h) => h.job && h.job.st && Math.hypot(h.x, h.z) > g.squad.lineR + .8);
     for (let i = 0; i < l.length; i++) {
       const z = l[i]; if (!z.alive) continue; const E = z.kind === 1;
       z.t += dt; z.flash = Math.max(0, z.flash - dt * 20); z.inf += (z.infT - z.inf) * Math.min(1, dt * 14); z.infT = Math.max(0, z.infT - dt * .35); z.sv += (-z.sq * 520 - z.sv * 20) * dt; z.sq += z.sv * dt; z.hs -= dt; z.pz -= dt; z.fcd -= dt; z.burn = Math.max(0, z.burn - dt * 1.2);
       if (z.doom && (z.doom -= dt) <= 0) { this.kill(z, 'ball', z.vx, z.vz); continue; }
       if (z.ice > 0) { z.ice -= dt; if (z.y > 0) z.y = Math.max(0, z.y - dt * 6); if (z.ice <= 0) z.ice = 0; z.st === CHARGE && (z.t = 0); continue; }
-      const d = Math.hypot(z.x, z.z) || .01, nx = -z.x / d, nz = -z.z / d;
+      const d = Math.hypot(z.x, z.z) || .01; let nx = -z.x / d, nz = -z.z / d; if (z.st === WALK && !E) for (const h of runners) { const rx = h.x - z.x, rz = h.z - z.z, rd = rx * rx + rz * rz; if (rd < 16 && rd > .1) { const q = Math.sqrt(rd); nx = rx / q; nz = rz / q; break; } } // 围堵出圈抢箱的人
       switch (z.st) {
         case OUT: case FLY: {
           z.vy -= G * dt; z.x += z.vx * dt; z.y += z.vy * dt; z.z += z.vz * dt; if (z.st === FLY) { z.pitch += z.sp * dt; z.roll += z.sr * dt; }
@@ -210,7 +211,7 @@ export class Horde {
     this.props = this.props.filter((p) => p.t < 2.6);
   }
   leap(z) { // 扑向房车侧面 / 车顶
-    const a = ARENA.rvYaw, lx = clamp((z.x * Math.cos(a) - z.z * Math.sin(a)) * .5 + rand(-1.2, 1.2), -2, 2), side = z.z > 0 ? 1 : -1, top = Math.random() < .3, lz = top ? rand(-.6, .6) : side * 1.2;
+    const a = this.g.rv.yaw, lx = clamp((z.x * Math.cos(a) - z.z * Math.sin(a)) * .5 + rand(-1.2, 1.2), -2, 2), side = z.z > 0 ? 1 : -1, top = Math.random() < .3, lz = top ? rand(-.6, .6) : side * 1.2;
     z.lx = z.x; z.lz = z.z; z.tx = lx * Math.cos(a) + lz * Math.sin(a); z.tz = -lx * Math.sin(a) + lz * Math.cos(a); z.ty = top ? 2 : rand(.3, .9); z.lt = .42 + Math.hypot(z.x - z.tx, z.z - z.tz) * .035; z.st = LEAP; z.t = 0; z.yaw = Math.atan2(z.tx - z.x, z.tz - z.z);
   }
   /** 终局：丧尸全员升天 */

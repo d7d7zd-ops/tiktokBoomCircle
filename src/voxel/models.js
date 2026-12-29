@@ -61,6 +61,22 @@ export function gunBowling() {
   v.ball(0, 7, 9, 3.6, 0xffffff, .5).box(-5, 12, -1, 10, 2, 5, 0xffb800, .3).box(-1, 14, 0, 2, 2, 3, 0xff8a00, .8);
   return v;
 }
+/** 近战：披萨电锯 / 大棒球棍 */
+export function gunSaw() {
+  const v = new Vox().part(GUN);
+  v.rbox(-4, 4, -3, 8, 6, 7, 0x1258b8).box(-4, 8, -2, 8, 1, 5, 0xffb800, .8).box(-1, 6, 4, 2, 2, 9, 0xffffff).box(-6, 6, 0, 2, 2, 2, 0xffffff).box(4, 6, 0, 2, 2, 2, 0xffffff);
+  v.part(SPIN, [0, 7, 0]).cyl(0, 7, 13, 8, 2, 'z', (x, y, z, l, d) => (d > 6.6 ? 0xd9822b : d > 5.8 ? 0xff7a00 : 0xffc02e), .6);
+  for (const [x, y] of [[-4, 3], [3, 4], [0, -1], [-3, -4], [4, -3], [-1, 5]]) v.box(x - 1, y + 6, 15, 2, 2, 1, 0xff5a00, .8);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; v.box(Math.round(Math.cos(a) * 9 - 1), Math.round(7 + Math.sin(a) * 9 - 1), 13, 2, 2, 1, i % 2 ? 0xffffff : 0xff7a1a, i % 2 ? .5 : 1.6); }
+  return v;
+}
+export function gunBat() {
+  const v = new Vox().part(GUN); for (let i = 0; i < 17; i++) { const r = i < 5 ? 1.2 : 1.4 + Math.min(1, (i - 5) / 7) * 2.2; v.cyl(4, 5 + Math.round(i * .55), 2 + i, r, 1, 'z', i < 5 ? 0x0c2f6a : i === 5 || i === 12 ? 0x1e90ff : i > 14 ? 0xffb800 : 0xffd873, i > 5 ? .45 : 0); }
+  for (const [x, y, z] of [[0, 14, 13], [8, 14, 14], [4, 18, 15], [4, 9, 14], [0, 13, 17], [8, 13, 17]]) v.box(x, y - 1, z, 1, 1, 1, 0xffffff, 1.4); return v;
+}
+/** 空投：金色进化箱 / 炸药包 */
+export function lootChest() { return new Vox().rbox(-6, 0, -5, 12, 7, 10, 0xffb800, .7).box(-7, 6, -6, 14, 2, 12, 0xffffff, .6).rbox(-6, 8, -5, 12, 3, 10, 0xffc83a, .9).box(-1, 0, -6, 2, 11, 12, 0x1e90ff, .8).box(-2, 5, 5, 4, 4, 2, 0xffffff, 1.8); }
+export function lootTnt() { const v = new Vox(); for (const x of [-4, 0, 4]) for (const z of [-2, 2]) v.cyl(x, 0, z, 2, 9, 'y', (a, y) => (y === 0 || y === 8 ? 0xffd873 : 0xff7a00), .7); return v.box(-6, 3, -4, 12, 3, 8, 0xffffff, .5).box(-1, 9, -1, 1, 4, 1, 0xffffff).box(-1, 13, -1, 1, 2, 1, 0xffb800, 3); }
 export function plunger() {
   const v = new Vox();
   v.cyl(0, 0, 2, 4, 2, 'z', 0xff8a00, .35, 2.4).cyl(0, 0, 0, 3.2, 2, 'z', 0xff8a00, .35).cyl(0, 0, -1, 2, 1, 'z', 0xd96a00, .2);
@@ -198,17 +214,17 @@ export function rvBase() {
   v.box(-20, 18, 9, 34, 1, 5, (x) => ((x + 20) % 6 < 3 ? 0x1e90ff : 0xffffff), .15);
   // 车顶
   v.box(-22, 19, -9, 39, 1, 18, 0x1e90ff).box(-22, 20, 8, 39, 1, 1, 0xffb800, 2.2).box(-22, 20, -9, 39, 1, 1, 0xffb800, 2.2).box(-22, 20, -9, 1, 1, 18, 0xffb800, 2.2).box(16, 20, -9, 1, 1, 18, 0xffb800, 2.2);
-  // 双巨型音响
-  for (const x of [-20, 6]) {
-    v.box(x, 20, -5, 10, 13, 9, 0x0c2f6a).box(x, 32, -5, 10, 1, 9, 0x1e90ff, 1.6);
-    v.cyl(x + 5, 24, 4, 3.9, 1, 'z', (a, b, c, l, d) => (d > 3 ? 0x1e90ff : d > 1.6 ? 0x123f86 : 0xffffff), 1.1).cyl(x + 5, 30, 4, 2, 1, 'z', (a, b, c, l, d) => (d > 1.2 ? 0xffb800 : 0xffffff), 1.3);
-    v.cyl(x + 5, 33, -1, 3.6, 1, 'y', (a, b, c, l, d) => (d > 2.6 ? 0xffb800 : 0x123f86), 1.1);
-  }
   // 灯牌
   v.box(-9, 20, -3, 14, 2, 3, 0x59617f).box(-9, 22, -3, 14, 10, 2, 0x0a2350);
   v.box(-10, 21, -3, 1, 12, 3, 0xffb800, 2).box(5, 21, -3, 1, 12, 3, 0xffb800, 2).box(-10, 32, -3, 16, 1, 3, 0xffb800, 2);
   const heart = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
-  heart.forEach((r, j) => [...r].forEach((c, i) => { if (c === '1') v.box(-9 + i * 2, 30 - Math.round(j * 1.5), -1, 2, 2, 1, 0xffffff, 2.1); }));
+  heart.forEach((r, j) => [...r].forEach((c, i) => { if (c === '1') for (const z of [-1, -4]) v.box(-9 + i * 2, 30 - Math.round(j * 1.5), z, 2, 2, 1, 0xffffff, 2.1); }));
+  return v;
+}
+/** 车顶巨型音箱：独立实例，随节拍鼓胀 */
+export function rvSpeaker() {
+  const v = new Vox().box(-5, 0, -5, 10, 13, 10, 0x0c2f6a).box(-5, 12, -5, 10, 1, 10, 0x1e90ff, 1.6).cyl(0, 13, 0, 3.6, 1, 'y', (a, b, c, l, d) => (d > 2.6 ? 0xffb800 : 0x123f86), 1.1);
+  for (const z of [5, -6]) v.cyl(0, 4, z, 3.9, 1, 'z', (a, b, c, l, d) => (d > 3 ? 0x1e90ff : d > 1.6 ? 0x123f86 : 0xffffff), 1.1).cyl(0, 10, z, 2, 1, 'z', (a, b, c, l, d) => (d > 1.2 ? 0xffb800 : 0xffffff), 1.3);
   return v;
 }
 export function discoBall() { return new Vox().ball(0, 0, 0, 7, (x, y, z) => [0xffffff, 0x4fb0ff, 0xffd873, 0xd8e4ff][(((x + 40) >> 1) * 3 + ((y + 40) >> 1) * 5 + ((z + 40) >> 1)) % 4], .7); }

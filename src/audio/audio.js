@@ -42,6 +42,11 @@ export class Audio {
       case 'laser': this.tone(1900 * r, 320, .1, { type: 'sawtooth', g: .07 }); break;
       case 'keg': this.noise(.7, 2200, 45, { g: .8 }); this.tone(120, 26, .6, { type: 'sine', g: .8 }); break;
       case 'fever': this.tone(60, 30, 1.2, { type: 'sine', g: 1 }); this.noise(.9, 7000, 200, { g: .4 }); this.arp([0, 7, 12, 19, 24, 31], .05, { g: .15 }); break;
+      case 'loot': this.arp([19, 24], .07, { g: .1, type: 'triangle' }); break;
+      case 'alert': this.tone(880, 1500, .12, { g: .14 }); break;
+      case 'grab': this.arp([12, 19, 24], .045, { g: .12 }); break;
+      case 'whoosh': this.noise(.22, 900, 5200, { g: .2, type: 'bandpass', q: 2 }); break;
+      case 'skid': this.noise(.95, 3400, 1500, { g: .26, type: 'bandpass', q: 7 }); this.tone(980, 640, .8, { type: 'sawtooth', g: .05 }); this.tone(70, 190, .9, { type: 'sawtooth', g: .14 }); break;
       case 'ping': this.tone(680, 1100, .12, { type: 'triangle', g: .24 }); break;
       case 'bump': this.tone(170 * r, 80, .07, { type: 'triangle', g: .2 }); break;
       case 'boing': this.tone(150, 620, .22, { type: 'sine', g: .28 }); break;
