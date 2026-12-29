@@ -11,9 +11,9 @@ export class RV {
     this.base = add(M.rvBase()); this.pole = add(M.discoPole()); this.ball = add(M.discoBall()); this.arm = add(M.sawArm(), 2); this.saw = add(M.sawBlade(), 2); this.pod = add(M.rocketPod()); this.crown = add(M.rvCrown());
     this.all = [this.base, this.pole, this.ball, this.arm, this.saw, this.pod, this.crown]; this.reset();
   }
-  reset() { this.stage = 0; this.grow = [0, 0, 0, 0]; this.flash = 0; this.thump = 0; this.jolt = 0; this.dead = false; this.smk = 0; }
+  reset() { this.ht = -9; this.stage = 0; this.grow = [0, 0, 0, 0]; this.flash = 0; this.thump = 0; this.jolt = 0; this.dead = false; this.smk = 0; }
   setStage(s) { s = Math.min(4, s); if (s <= this.stage) return; this.stage = s; const fx = this.g.fx; fx.pillar(0, 0, 0xffb800, 2.4, 18); fx.firework(0, 4, 0, 4); fx.addShake(.25); this.thump = 1.4; this.g.audio.play('build'); }
-  hurt(x, y, z, big) { this.flash = 1; this.jolt = Math.min(1, this.jolt + (big ? .7 : .12)); const fx = this.g.fx; fx.metal(x, y, z, big ? 26 : 5); const n = big ? 16 : 2; for (let i = 0; i < n; i++) { const a = Math.atan2(x, z) + rand(-.8, .8), s = rand(2, 6); fx.cube(x, y, z, Math.sin(a) * s, rand(4, 10), Math.cos(a) * s, pick([[.02, .28, 1], [1, 1, 1], [1, .5, .02], [.3, .5, .9]]), .2, rand(.14, .28), rand(.8, 1.5)); } }
+  hurt(x, y, z, big) { const n0 = this.g.fx.now; if (!big && n0 - this.ht < .06) return; this.ht = n0; this.flash = 1; this.jolt = Math.min(1, this.jolt + (big ? .7 : .12)); const fx = this.g.fx; fx.metal(x, y, z, big ? 26 : 5); const n = big ? 16 : 2; for (let i = 0; i < n; i++) { const a = Math.atan2(x, z) + rand(-.8, .8), s = rand(2, 6); fx.cube(x, y, z, Math.sin(a) * s, rand(4, 10), Math.cos(a) * s, pick([[.02, .28, 1], [1, 1, 1], [1, .5, .02], [.3, .5, .9]]), .2, rand(.14, .28), rand(.8, 1.5)); } }
   destroy() { this.dead = true; }
   update(dt, t) {
     this.flash = Math.max(0, this.flash - dt * 11); this.thump *= Math.exp(-7 * dt); this.jolt *= Math.exp(-6 * dt); for (let i = 0; i < 4; i++) if (this.stage > i) this.grow[i] = Math.min(1, this.grow[i] + dt * 1.3);

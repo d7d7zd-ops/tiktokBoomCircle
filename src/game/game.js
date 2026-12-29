@@ -1,4 +1,4 @@
-import { MATCH, ARENA, DMG, BPM } from '../config.js';
+import { MATCH, FEVER, ARENA, DMG, BPM } from '../config.js';
 import { U, rgb } from '../render/shared.js';
 import { Horde } from './horde.js';
 import { Squad } from './squad.js';
@@ -10,7 +10,7 @@ import { rand, TAU, clamp, pick, hash } from '../util.js';
 
 // 个人配色只在本阵营色盘内变化
 const PALETTE = { human: [0x1e90ff, 0x1878e0, 0x3aa4ff, 0x1668c8], zombie: [0x3b2854, 0x5a2a9a, 0x2e2c38, 0x7a2fc4], none: [0x5a607a] };
-const DEAL = { h: 1, z: 1.08 }; // 两阵营基础输出的平衡系数（用批量模拟对局校准）
+const DEAL = { h: 1, z: 3.1 }; // 两阵营基础输出的平衡系数（用批量模拟对局校准）
 
 export class Game {
   constructor({ scene, fx, words, env, audio, ui, stage }) {
@@ -21,10 +21,11 @@ export class Game {
 
   /* ── 流程 ── */
   toLobby() {
-    this.state = 'lobby'; this.t = MATCH.lobby; this.time = 0; this.hpH = this.hpZ = this.maxHp; this.modsH = newMods('human'); this.modsZ = newMods('zombie'); this.vote = null; this.voteIdx = 0; this.winner = null; this.combo = 0; this.comboT = 0; this.kills = 0; this.lastPhase = 0; this.eventAt = rand(...MATCH.eventWindow); this.finT = 0; this.raw = 0; this.rate = 90;
+    this.state = 'lobby'; this.t = MATCH.lobby; this.time = 0; this.hpH = this.hpZ = this.maxHp; this.modsH = newMods('human'); this.modsZ = newMods('zombie'); this.vote = null; this.voteIdx = 0; this.winner = null; this.combo = 0; this.fever = 0; this.charge = 0; this.chargeCap = 0; this.megaAt = 1; this.comboT = 0; this.kills = 0; this.lastPhase = 0; this.eventAt = rand(...MATCH.eventWindow); this.finT = 0; this.raw = 0; this.rate = 90;
     this.users.clear(); this.squad.reset(); this.horde.reset(); this.weapons.reset(); this.events.reset(); this.rv.reset(); this.timeScale = 1; this.ui.onLobby(); this.matchNo++;
   }
-  start() { this.state = 'play'; this.time = 0; this.ui.onStart(); this.audio.play('start'); this.fx.flash += .4; this.fx.addShake(.4); this.fx.ring(0, 0, 1, 14, 0x1e90ff, .8, 0, 2); }
+  start() { this.state = 'play'; this.time = 0; this.ui.onStart(); this.audio.play('start'); this.fx.flash += .16; this.fx.punch = 2.6; // 镜头下压推近
+    this.fx.addShake(.4); this.fx.ring(0, 0, 1, 14, 0x1e90ff, .8, 0, 2); }
   finish(winner) {
     if (this.state !== 'play') return; this.state = 'finale'; this.winner = winner; this.finT = 0; this.seq = 0; this.vote = null; this.ui.onFinale(winner); this.audio.play('finale'); this.fx.flash += .6; this.fx.chroma += 1.2; this.fx.hitstop = .12; this.events.reset();
     if (winner === 'human') { this.horde.doomAll(); this.weapons.pulse(); }
@@ -47,7 +48,7 @@ export class Game {
     else if (!cmd) { const h = this.squad.list.find((h) => h.user === u); if (h) { h.say = 2.6; h.text = msg.text; } const z = this.horde.list.find((z) => z.user === u); if (z) { z.say = this.fx.now + 2.6; z.text = msg.text; } }
     return cmd;
   }
-  /** 礼物：仅让昵称常驻显示 10 秒，暂无数值效果 */
+  /** 礼物：昵称常驻 10 秒；丧尸玩家 45 秒内重生升格为巨尸 */
   onGift(msg) { this.user(msg.user).gift = this.fx.now; }
   cheer(u) {
     if (u.cd > this.fx.now) return; u.cd = this.fx.now + 6;
@@ -66,9 +67,9 @@ export class Game {
     const want = this.maxHp * MATCH.paceExp / T * (t / T) ** (MATCH.paceExp - 1) * clamp(1 + (Math.min(h, z) - e) * 7, .25, 4), gain = clamp(want / Math.max(20, this.rate), .05, 4);
     const lead = side === 'human' ? h - z : z - h; return gain * clamp(1 - lead * .8, .5, 1.5);
   }
-  hitRV(d, x, y, z, user, big) { if (big) d /= this.deal.z; if (this.state !== 'play') return; d *= this.deal.z; this.raw += big ? 0 : d / 2; const v = d * (big ? 1 : this.pace('zombie')); this.hpH = Math.max(0, this.hpH - v); if (user) user.score += v; this.rv.hurt(x, y, z, d > 25); this.ui.hurt('human', d > 25); this.dealt && (this.dealt.z += d); if (this.hpH <= 0) this.finish('zombie'); }
+  hitRV(d, x, y, z, user, big) { if (big) d /= this.deal.z; if (this.state !== 'play') return; d *= this.deal.z; this.raw += big ? 0 : d / 2; const v = d * (big ? 1 : this.pace('zombie')); this.hpH = Math.max(0, this.hpH - v); if (user) user.score += v; this.rv.hurt(x, y, z, d > 60); this.ui.hurt('human', d > 60); this.dealt && (this.dealt.z += d); if (this.hpH <= 0) this.finish('zombie'); }
   drainZ(d, user, big) { if (this.state !== 'play') return; d *= this.deal.h; this.raw += big ? 0 : d / 2; const v = d * (big ? 1 : this.pace('human')); this.hpZ = Math.max(0, this.hpZ - v); if (user) user.score += v; this.ui.hurt('zombie', d > 40); this.dealt && (this.dealt.h += d); if (this.hpZ <= 0) this.finish('human'); }
-  onKill(z) { this.kills++; this.combo++; this.comboT = .9; const u = z.by?.user; if (u) { u.kills++; if (z.kind === 1) u.pop = this.fx.now; } // 击杀精英时飘名 2 秒
+  onKill(z) { this.kills++; this.combo++; if (this.fever <= 0) this.charge = Math.min(this.chargeCap, this.charge + 1); const u = z.by?.user; if (u) { u.kills++; if (z.kind === 1) u.pop = this.fx.now; } // 击杀精英时飘名 2 秒
      this.drainZ(z.kind === 1 ? DMG.eliteKill : z.kind === 2 ? DMG.smallKill * .6 : DMG.smallKill, u); }
   hitNest(i, d, user, big) {
     const n = ARENA.nests[i], f = this.env.nestFx[i], fx = this.fx; if (!n) return; f.flash = 1; f.sq = 1.2; f.w = 0; this.drainZ(d, user, big); fx.explode(n.x, 2, n.z + .4, 1.7, 0x9d4edd); fx.jelly(n.x, 1.5, n.z, 16, 1.5); fx.ring(n.x, n.z, .5, 5, 0x9d4edd, .45); fx.addShake(.2); this.words.pop('BOOM!', n.x * .82, 5, n.z, 1, .45, fx.now); this.audio.play('nest');
@@ -111,10 +112,20 @@ export class Game {
         fx.addShake(.35); fx.chroma += .3; this.audio.play('boom'); }
       if (this.finT > 4) this.results();
     } else { this.t -= dt; if (this.t <= 0) this.toLobby(); else if (Math.random() < dt * 2.6 && this.winner === 'human') { fx.firework(rand(-10, 10), rand(3, 6), rand(-16, 12), rand(3, 5)); this.audio.play('crackle'); } }
-    if ((this.comboT -= dt) <= 0) this.combo = 0;
+    if (this.state === 'play') this.feverTick(dt, rdt); else { this.fever = 0; U.uFever.value = 0; }
     this.squad.update(dt); this.horde.update(dt); this.weapons.update(dt); this.events.update(dt); this.rv.update(dt, fx.now);
     this.timeScale = this.state === 'finale' && this.finT < 3 ? .3 : 1; if (fx.hitstop > 0) this.timeScale = Math.min(this.timeScale, .08);
     this.lowH = low(this.hpH); this.lowZ = low(this.hpZ);
+  }
+  /** 连杀狂热：蓄满 → 全屏音浪 → 4 秒过载；结束后连击清零重新蓄力 */
+  feverTick(dt, rdt) {
+    if (this.megaAt && this.time > this.megaAt) { this.megaAt = 0; this.weapons.launchMega(); }
+    const fx = this.fx;
+    if (this.fever > 0) {
+      const b0 = Math.floor(this.fever / .234); this.fever -= dt; if (Math.floor(this.fever / .234) !== b0) { this.rv.thump = .9; fx.punch = Math.max(fx.punch, .3); fx.ring(0, 0, 1, 7.5, 0xffb800, .3, 0, 1.4); this.audio.play('bass'); }
+      fx.shake = Math.max(fx.shake, .3); if (this.fever <= 0) { this.fever = 0; this.combo = 0; this.charge = this.chargeCap = 0; this.ui.fever(false); this.audio.level = this.phase + 1; }
+    } else { this.chargeCap = Math.min(FEVER.need, this.chargeCap + FEVER.maxRate * dt); if (this.charge >= FEVER.need && !this.vote) { this.fever = FEVER.time; for (const h of this.squad.list) h.cd = Math.min(h.cd, rand(0, .15)); this.weapons.megaPulse(); this.ui.fever(true); this.words.pop('FEVER!', 0, 5, -9, 2, 0, fx.now); fx.punch += 1.6; fx.addShake(.7); fx.flash += .22; fx.chroma += .6; fx.hitstop = .06; this.audio.play('fever'); this.audio.level = 3; } }
+    U.uFever.value += ((this.fever > 0 ? 1 : 0) - U.uFever.value) * Math.min(1, rdt * 9);
   }
   /** 环境灯光 */
   lights(t, rdt) {

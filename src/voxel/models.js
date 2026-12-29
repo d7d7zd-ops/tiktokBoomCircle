@@ -300,4 +300,19 @@ export function iceCube() { const v = new Vox().rbox(-8, 0, -8, 16, 16, 16, (x, 
 export function burst() { const v = new Vox(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; for (let k = 5; k < 15; k += 2) v.box(Math.round(Math.cos(a) * k) - 1, Math.round(Math.sin(a) * k) - 1, -1, 2, 2, 2, [0xffb800, 0xff8a00, 0xffffff, 0x1e90ff][i % 4], 1.6); } return v.ball(0, 0, 0, 4, 0xffffff, 1.6); }
 export function wallBlock() { return new Vox().box(-2, -10, -8, 4, 20, 16, (x, y) => ((y + 20) % 5 === 0 ? 0x0c2f6a : 0x1258b8)).box(-2, -10, 8, 4, 20, 1, 0xffb800, 1.8); }
 export function smallNum(t, c1 = 0xffffff, c2 = 0xffb800) { return voxText(t, { top: c1, bottom: c2, e: .8, depth: 2 }); }
-export function tracer() { return new Vox().box(0, 0, -7, 1, 1, 14, 0xffb800, 2.6); }
+
+/** 尸海专用低面数小尸（大颗粒体素，约 1/4 面数），配 0.2 体素尺寸 */
+export function zombieMini(kind) {
+  const v = new Vox(), s = [0x2ecc71, 0x39e63a, 0x25b85c][kind], c = [0x4a2f70, 0x34313f, 0x3b2854][kind];
+  v.part(LEG_L, [-1, 2, 0]).box(-2, 0, -1, 1, 2, 2, 0x24222c).part(LEG_R, [1, 2, 0]).box(1, 0, -1, 1, 2, 2, 0x24222c);
+  v.part(BODY).box(-2, 2, -1, 4, 2, 2, c);
+  v.part(ARM_L, [-2, 3, 0]).box(-3, 3, 0, 1, 1, 4, s).part(ARM_R, [2, 3, 0]).box(2, 3, 0, 1, 1, 4, s);
+  v.part(HEAD, [0, 4, 0]).box(-3, 4, -2, 6, 4, 4, s).box(-2, 6, 2, 1, 1, 1, 0xeaffd8, .9).box(1, 6, 2, 1, 1, 1, 0xb6ff3a, 1.6).box(-1, 4, 2, 2, 1, 1, 0x1c0a24);
+  if (kind === 1) v.box(-3, 8, -2, 6, 1, 4, 0x4a4757).box(-1, 9, -1, 2, 1, 1, 0x7a2fc4);
+  if (kind === 2) v.box(-2, 8, -2, 4, 1, 4, 0x3b2854).box(-1, 9, -1, 2, 2, 2, 0x39ff14, .3);
+  return v;
+}
+/** 红桶尸背上的火药桶 */
+export function keg() { return new Vox().cyl(0, 2, -4, 2.6, 6, 'y', (x, y) => (y === 3 || y === 6 ? 0xffd060 : 0xff1f2f), .75).box(-1, 8, -5, 1, 2, 1, 0xffffff).box(-1, 10, -5, 1, 1, 1, 0xffb020, 4); }
+/** 飞盘：垃圾桶盖 */
+export function lid() { return new Vox().cyl(0, 0, 0, 4.6, 1, 'y', 0x6a6780).cyl(0, 1, 0, 1.6, 1, 'y', 0x7a2fc4); }

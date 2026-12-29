@@ -1,4 +1,4 @@
-import { MATCH } from '../config.js';
+import { MATCH, FEVER } from '../config.js';
 import { HUMAN_CARDS, ZOMBIE_CARDS } from '../game/roguelike.js';
 const $ = (s) => document.querySelector(s), el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt !== undefined) e.textContent = txt; return e; };
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -15,14 +15,16 @@ export class Hud {
     for (const [s, hp, low] of [['human', g.hpH, g.lowH], ['zombie', g.hpZ, g.lowZ]]) { const b = this.bars[s], v = hp / g.maxHp; b.v += (v - b.v) * Math.min(1, dt * 14); b.wait = (b.wait || 0) - dt; if (b.g < v) b.g = v; if (b.wait <= 0 || b.g - v > .08) b.g += (v - b.g) * Math.min(1, dt * 4); b.fill.style.transform = `scaleX(${b.v.toFixed(4)})`; b.ghost.style.transform = `scaleX(${b.g.toFixed(4)})`; const t = String(Math.ceil(v * 100)); if (t !== b.txt) b.pct.textContent = b.txt = t; b.r.classList.toggle('low', !!low); }
     const T = Math.max(0, Math.ceil(MATCH.length - g.time)), ts = `${T / 60 | 0}:${String(T % 60).padStart(2, '0')}`; if (ts !== this.ts) $('#time').textContent = this.ts = ts;
     let e = 0; if (g.vote) e = g.vote.t / MATCH.voteTime; else if (g.state === 'play') { const p = g.voteIdx ? MATCH.votes[g.voteIdx - 1] + MATCH.voteTime : 0, n = MATCH.votes[g.voteIdx]; e = n ? (g.time - p) / (n - p) : 1; } $('#energy').style.strokeDasharray = `${Math.max(0, Math.min(100, e * 100)).toFixed(1)} 100`;
-    const c = $('#combo'); c.classList.toggle('on', g.combo >= 10 && g.state === 'play' && !g.vote); if (g.combo !== this.combo) { this.combo = g.combo; if (g.combo >= 10) { c.firstElementChild.textContent = g.combo; if (g.combo % 5 === 0) { c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); } } }
+    const c = $('#combo'); c.classList.toggle('on', g.state === 'play' && !g.vote); c.querySelector('.gauge i').style.transform = `scaleY(${(g.fever > 0 ? g.fever / FEVER.time : g.charge / FEVER.need).toFixed(3)})`;
+    if (g.combo !== this.combo) { const up = g.combo > this.combo; this.combo = g.combo; const b = c.querySelector('b'); b.textContent = g.combo; b.parentNode.style.visibility = g.combo > 4 ? '' : 'hidden'; c.style.setProperty('--k', (1 + Math.min(1, g.combo / 600) * .35).toFixed(2)); if (up && !(performance.now() - this.bt2 < 110)) { this.bt2 = performance.now(); b.getAnimations().forEach((a) => a.cancel()); b.animate([{ transform: 'scale(1.32) rotate(-4deg)' }, { transform: 'none' }], { duration: 130, easing: 'ease-out' }); } }
     this.flushFeed(dt);
   }
+  fever(on) { $('#combo').classList.toggle('fever', on); }
   /* 大厅 */
-  onLobby() { document.querySelectorAll('.mods').forEach((m) => m.replaceChildren()); $('#lobby').className = 'on'; $('#strips').classList.remove('on'); $('#sH').textContent = $('#sZ').textContent = '0'; $('#result').classList.remove('on'); $('#clock').classList.remove('blood'); $('#nH').textContent = $('#nZ').textContent = '0'; this.n = { human: 0, zombie: 0 }; this.closeVote(); this.audio.level = 0; }
+  onLobby() { document.querySelectorAll('.mods').forEach((m) => m.replaceChildren()); $('#lobby').className = 'on'; $('#strips').classList.remove('on'); $('#sH').textContent = $('#sZ').textContent = '0'; $('#result').classList.remove('on'); $('#clock').classList.remove('blood'); $('#combo').className = ''; $('#nH').textContent = $('#nZ').textContent = '0'; this.n = { human: 0, zombie: 0 }; this.closeVote(); this.audio.level = 0; }
   onJoin(u) { this.n[u.side]++; $(u.side === 'human' ? '#nH' : '#nZ').textContent = $(u.side === 'human' ? '#sH' : '#sZ').textContent = this.n[u.side]; }
   lobby(t) { const n = Math.max(0, Math.ceil(t)); if (n === this.lastCd) return; this.lastCd = n; const c = $('#cd'); c.textContent = n || ''; c.classList.remove('hot'); if (n <= 3 && n) { void c.offsetWidth; c.classList.add('hot'); this.audio.play('count'); } }
-  onStart() { const L = $('#lobby'); L.classList.add('fold'); $('#strips').classList.add('on'); setTimeout(() => L.classList.contains('fold') && (L.className = ''), 380); /* 大方框收拢成血条下的扁横幅 */ this.audio.level = 1; this.ban('BOOM!', this.ic.humanFull, '#ff7a1a', this.ic.zombieFull); }
+  onStart() { const L = $('#lobby'); L.classList.add('fold'); $('#strips').classList.add('on'); setTimeout(() => L.classList.contains('fold') && (L.className = ''), 260); /* 大方框收拢成血条下的扁横幅 */ this.audio.level = 1; }
   phase(p) { this.audio.level = p + 1; if (p === 2) { $('#clock').classList.add('blood'); this.ban('×2', this.ic.skull, '#ff1f3d', this.ic.fire); } else this.ban('×1.5', this.ic.zombie, '#9d4edd', this.ic.human); }
   ban(text, img, color, img2) { const b = el('div', 'bn'); b.style.setProperty('--b', color); const i = (s) => { const m = new Image(); m.src = s; return m; }; b.append(i(img), el('strong', '', text)); if (img2) b.append(i(img2)); $('#banner').replaceChildren(b); clearTimeout(this.bt); this.bt = setTimeout(() => b.remove(), 2100); }
   banner(kind) { this.ban(kind === 'pig' ? '+2' : '!!!', this.ic[kind], kind === 'pig' ? '#e0a000' : '#ff1f3d', this.ic[kind]); }

@@ -28,11 +28,11 @@ export class Squad {
     this.list.forEach((h, i) => { h.idx = i; const inner = i < i1, m = inner ? i1 : n - i1, k = inner ? i : i - i1; h.ta = (k + (inner ? 0 : .5)) / m * TAU + .3; h.tr = inner ? SQUAD.r1 : SQUAD.r2; });
   }
   update(dt) {
-    const g = this.g, n = this.list.length, crowd = Math.max(.62, Math.sqrt(n / 11)), boost = g.phase === 2 ? .7 : 1; // 人越多越强，但边际递减
+    const g = this.g, n = this.list.length, crowd = Math.max(.62, Math.sqrt(n / 11)), boost = (g.phase === 2 ? .75 : 1) * (g.fever > 0 ? .5 : 1); // 人越多越强，但边际递减
     for (const h of this.list) {
       h.a += angDiff(h.a, h.ta) * Math.min(1, dt * 5); h.r += (h.tr - h.r) * Math.min(1, dt * 5); h.x = Math.sin(h.a) * h.r; h.z = Math.cos(h.a) * h.r;
       if (h.y > 0 || h.vy > 0) { h.vy -= 34 * dt; h.y += h.vy * dt; if (h.y <= 0) { h.y = 0; if (h.vy < -6) { h.sq = -.45; g.fx.ring(h.x, h.z, .2, 1.6, 0x1e90ff, .3); } h.vy = 0; } }
-      h.recoil *= Math.exp(-13 * dt); h.sq *= Math.exp(-8 * dt); h.ph += dt * 8; h.flash = Math.max(0, h.flash - dt * 9); h.cheer = Math.max(0, h.cheer - dt); h.stun = Math.max(0, h.stun - dt); h.say = Math.max(0, h.say - dt);
+      h.recoil *= Math.exp(-13 * dt); h.mz = Math.max(0, (h.mz || 0) - dt); h.sq *= Math.exp(-8 * dt); h.ph += dt * 8; h.flash = Math.max(0, h.flash - dt * 9); h.cheer = Math.max(0, h.cheer - dt); h.stun = Math.max(0, h.stun - dt); h.say = Math.max(0, h.say - dt);
       if (h.frog > 0) { h.frog -= dt; h.yaw += dt * 9; if (h.y <= 0) h.vy = 7; if (h.frog <= 0) { h.sq = .5; g.fx.ring(h.x, h.z, .2, 1.6, 0x1e90ff, .3); } continue; }
       if (g.state !== 'play' || h.stun > 0) { if (g.state !== 'play') h.yaw += angDiff(h.yaw, h.a + Math.sin(h.ph * .5) * .5) * dt * 6; continue; }
       h.cd -= dt; const w = this.weaponOf(h), T = g.weapons.target(h, w); let want = h.a;
@@ -46,7 +46,7 @@ export class Squad {
     for (const h of this.list) {
       const s = SQUAD.scale * (h.cheer > 0 ? 1.12 : 1) , y = h.y + (party ? Math.abs(Math.sin(h.ph * .8)) * .55 : 0), sq = h.sq + (h.cheer > 0 ? Math.sin(h.ph * 3) * .05 : 0); sh.push(h.x, h.z, .72, y, 1);
       if (h.frog > 0) { this.bF.push(h.x, y, h.z, .82, h.yaw, 0, 0, h.ph, 0, 0, 0, 0, 1, 1, 1, 1, 0, Math.sin(h.ph * 2) * .2); continue; }
-      const c = h.user.rgb, st = h.stun > 0 ? Math.sin(h.ph * 4) * .35 : 0, a = [h.x, y, h.z, s, h.yaw, 0, st, h.ph, h.flash, 0, 0, 0, c[0], c[1], c[2], 0, h.recoil, sq, party ? 1 : 0];
+      const c = h.user.rgb, st = h.stun > 0 ? Math.sin(h.ph * 4) * .35 : 0, j = h.recoil > .15 ? h.recoil * .09 : 0, a = [h.x - Math.sin(h.yaw) * h.recoil * .16 + (Math.random() - .5) * j, y, h.z - Math.cos(h.yaw) * h.recoil * .16 + (Math.random() - .5) * j, s, h.yaw, 0, st, h.ph, h.flash, 0, 0, 0, c[0], c[1], c[2], 0, h.recoil, sq, party ? 1 : 0];
       this.bH[h.look].push(...a); this.bG[this.weaponOf(h)].push(...a);
     }
     for (const b of this.batches) b.end();

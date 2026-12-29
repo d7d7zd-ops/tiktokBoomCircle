@@ -81,7 +81,7 @@ void main(){ vec2 q=(floor(vP/.125)+.5)*.125; float d=length(q)/vC.a, a=0.;
 const GOO_F = /* glsl */`
 varying vec2 vP; varying vec4 vC; varying float vK,vS,vR;
 void main(){ vec2 q=(floor(vP/.125)+.5)*.125; float an=atan(q.y,q.x), d=length(q)/vC.a;
-  float e=.62+.16*sin(an*3.+vR*9.)+.13*sin(an*7.+vR*31.); if(d>e) discard; float a=(1.-smoothstep(.55,1.,vK));
+  float e=.62+.16*sin(an*3.+vR*9.)+.13*sin(an*7.+vR*31.); if(d>e) discard; float a=(1.-smoothstep(.85,1.,vK));
   float edge=smoothstep(e-.22,e,d); gl_FragColor=vec4(vC.rgb*(.34+edge*.55),a*.8); }`;
 
 const SEG_V = /* glsl */`
@@ -91,20 +91,37 @@ void main(){ float age=uTime-a0.w, life=a3.x; if(age<0.||age>life){gl_Position=v
   float k=age/life, w=a1.w*(1.-k*k); vec3 p=A+z*(position.z+.5)*L+(x*position.x+y*position.y)*w;
   vC=a2.rgb*(1.-k); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
 
+/** 逐帧填充的发光条带：曳光拖尾 / 激光 / 十字枪口焰。kind 0 = 头亮尾淡，1 = 两端对称 */
+class Trails {
+  constructor(scene, max = 1100) {
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3, 0, 2, 1, 0, 3, 2]);
+    this.d = new Float32Array(max * 12); this.b = new THREE.InstancedInterleavedBuffer(this.d, 12, 1).setUsage(THREE.DynamicDrawUsage); ['a0', 'a1', 'a2'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(this.b, 4, i * 4)));
+    this.g = g; this.max = max; this.n = 0; g.instanceCount = 0;
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...ADD, vertexShader: `attribute vec4 a0,a1,a2; varying vec2 v; varying vec4 c; void main(){ v=position.xy; c=a2; vec2 d=a1.xy, p=a0.xz-d*a1.z*position.y+vec2(d.y,-d.x)*position.x*a1.w; gl_Position=projectionMatrix*viewMatrix*vec4(p.x,a0.y,p.y,1.); }`,
+      fragmentShader: SAFE + `varying vec2 v; varying vec4 c; void main(){ float x=abs(v.x), l=c.a<.5?pow(1.-v.y,1.6):pow(max(0.,1.-abs(v.y*2.-1.)),1.4); float core=smoothstep(.42,.05,x), halo=pow(1.-x,2.2); gl_FragColor=safe((c.rgb*halo*.75+(c.rgb*.5+vec3(1.1))*core)*l); }` }));
+    m.frustumCulled = false; m.renderOrder = 8; scene.add(m);
+  }
+  begin() { this.n = 0; }
+  /** (x,y,z) 为头部，(dx,dz) 为单位飞行方向 */
+  push(x, y, z, dx, dz, len, w, r, g, b, kind = 0) { if (this.n >= this.max) return; const d = this.d; let o = this.n++ * 12; d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 4] = dx; d[o + 5] = dz; d[o + 6] = len; d[o + 7] = w; d[o + 8] = r; d[o + 9] = g; d[o + 10] = b; d[o + 11] = kind; }
+  end() { this.g.instanceCount = this.n; if (this.n) { this.b.addUpdateRange(0, this.n * 12); this.b.needsUpdate = true; } }
+}
+
 export class FX {
   constructor(scene) {
     const box = new THREE.BoxGeometry(1, 1, 1); box.deleteAttribute('uv');
     const quad = new THREE.BufferGeometry(); // XZ 平面，朝上
     quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); quad.setIndex([0, 2, 1, 0, 3, 2]);
     const M = (v, f, o = {}) => new THREE.ShaderMaterial({ vertexShader: v, fragmentShader: f, uniforms: U, ...o });
-    this.cubes = new Ring(5200, 4, box, M(CUBE_V, CUBE_F));
+    this.cubes = new Ring(8000, 4, box, M(CUBE_V, CUBE_F));
     this.sparks = new Ring(6000, 4, null, M(SPARK_V, SPARK_F, ADD));
-    this.goo = new Ring(150, 3, quad, M(DECAL_V, GOO_F, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
-    this.rings = new Ring(90, 3, quad, M(DECAL_V, RING_F, ADD));
+    this.goo = new Ring(1100, 3, quad, M(DECAL_V, GOO_F, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
+    this.rings = new Ring(140, 3, quad, M(DECAL_V, RING_F, ADD));
     this.segs = new Ring(900, 4, box, M(SEG_V, CUBE_F, ADD));
     this.pools = [this.goo, this.cubes, this.rings, this.segs, this.sparks];
     this.pools.forEach((p, i) => { p.mesh.renderOrder = p === this.cubes ? 0 : 5 + i; scene.add(p.mesh); });
     this.lights = Array.from({ length: NL - 5 }, () => ({ t: 0, life: 1, i: 0, c: [0, 0, 0] }));
+    this.trails = new Trails(scene); this.budget = 400;
     this.density = 1; this.calm = 1; // calm: 后期尸海密集时收敛碎块数量
     this.shake = 0; this.chroma = 0; this.flash = 0; this.punch = 0; this.hitstop = 0;
   }
@@ -126,7 +143,7 @@ export class FX {
     d[o++] = x; d[o++] = y; d[o++] = z; d[o++] = this.now; d[o++] = c[0]; d[o++] = c[1]; d[o++] = c[2]; d[o++] = life; d[o++] = r0; d[o++] = r1; d[o++] = style; d[o] = Math.random();
   }
   splat(x, z, r, hex = 0x39ff14, life = 2.2) {
-    const d = this.goo.data, c = rgb(hex, .28); let o = this.goo.slot();
+    const d = this.goo.data, c = rgb(hex, .42); let o = this.goo.slot();
     d[o++] = x; d[o++] = .05 + Math.random() * .02; d[o++] = z; d[o++] = this.now; d[o++] = c[0]; d[o++] = c[1]; d[o++] = c[2]; d[o++] = life; d[o++] = r * .3; d[o++] = r; d[o++] = 3; d[o] = Math.random();
   }
   seg(ax, ay, az, bx, by, bz, w, c, life) {
@@ -144,13 +161,13 @@ export class FX {
   /* ── 组合特效 ── */
   goreColors = [rgb(0x39ff14), rgb(0x2ecc71), rgb(0x1fa63a), rgb(0x7a2fc4)];
   jelly(x, y, z, n, power = 1, kx = 0, kz = 0, size = .2) {
-    n = Math.max(3, n * this.density * this.calm | 0);
+    n = n * this.density | 0; if (this.budget < n) n = 4; this.budget -= n; // 每秒碎块预算：尸海成片爆裂时自动降到每只 4 颗
     for (let i = 0; i < n; i++) {
-      const a = rand(TAU), s = rand(1, 5.5) * power, bone = Math.random() < .16;
-      this.cube(x + rand(-.3, .3), y + rand(.2, .9), z + rand(-.3, .3), Math.cos(a) * s + kx, rand(4, 10) * power ** .5, Math.sin(a) * s + kz,
+      const a = rand(TAU), s = rand(1, 4.5) * power, k = rand(.35, 1.5), bone = Math.random() < .16;
+      this.cube(x + rand(-.3, .3), y + rand(.2, .9), z + rand(-.3, .3), Math.cos(a) * s + kx * k, rand(3, 11) * power ** .5, Math.sin(a) * s + kz * k,
         bone ? [.95, .95, .88] : pick(this.goreColors), bone ? .15 : .55, size * rand(.6, 1.45), rand(.9, 1.7));
     }
-    for (let i = 0; i < n * .5; i++) { const a = rand(TAU), s = rand(2, 8) * power; this.spark(x, y + .6, z, Math.cos(a) * s + kx, rand(1, 6), Math.sin(a) * s + kz, [.25, 1.6, .12], .2, rand(.25, .5), 6, 3); }
+    for (let i = 0; i < n * .3; i++) { const a = rand(TAU), s = rand(2, 8) * power; this.spark(x, y + .6, z, Math.cos(a) * s + kx, rand(1, 6), Math.sin(a) * s + kz, [.25, 1.6, .12], .2, rand(.25, .5), 6, 3); }
   }
   explode(x, y, z, r, hex = 0xff7a1a, { smoke = true, light = true } = {}) {
     const n = (10 + r * 9) * this.density | 0, c = rgb(hex), toxic = c[1] > c[0] * 2 || c[2] > c[1] * 2.5, hot = rgb(toxic ? 0xb6ff3a : 0xffd23a); // 绿/紫 = 丧尸爆炸，其余为人类金橙
@@ -168,7 +185,7 @@ export class FX {
       for (let i = 0; i < n; i++) { const a = i / n * TAU, el = rand(.05, 1.2), s = r * rand(3.2, 4.4); this.spark(x, y + .6, z, Math.cos(a) * Math.cos(el) * s, Math.sin(el) * s, Math.sin(a) * Math.cos(el) * s, c, .27, rand(.5, .95), 3.5, 2.8); } }
     const n = 12 * this.density; for (let i = 0; i < n; i++) { const a = rand(TAU), s = rand(1, 5) * r * .6; this.cube(x, y + .4, z, Math.cos(a) * s, rand(4, 10), Math.sin(a) * s, rgb(pick(cols)), .9, rand(.12, .24), rand(.8, 1.4)); }
   }
-  lightning(ax, ay, az, bx, by, bz, c = [2.8, 1.8, .5]) {
+  lightning(ax, ay, az, bx, by, bz, c = [.35, 2.3, 3]) {
     const L = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.min(7, L * 1.4 | 0)); let px = ax, py = ay, pz = az;
     for (let i = 1; i <= n; i++) { const t = i / n, j = i === n ? 0 : .42; const x = ax + (bx - ax) * t + rand(-j, j), y = ay + (by - ay) * t + rand(-j, j) + Math.sin(t * 3.14) * .5, z = az + (bz - az) * t + rand(-j, j);
       this.seg(px, py, pz, x, y, z, .13, c, .2); px = x; py = y; pz = z; }
@@ -181,6 +198,7 @@ export class FX {
   metal(x, y, z, n = 8, hex = 0xffd23a) { const c = rgb(hex, 2.2); for (let i = 0; i < n; i++) { const a = rand(TAU), s = rand(3, 9); this.spark(x, y, z, Math.cos(a) * s, rand(1, 7), Math.sin(a) * s, c, .15, rand(.2, .45), 10, 2); } }
 
   update(dt, rdt) {
+    this.budget = Math.min(500, this.budget + 1700 * this.density * dt);
     for (let i = 0; i < this.lights.length; i++) { const l = this.lights[i], k = i + 5; l.t = Math.max(0, l.t - dt); const f = l.t > 0 ? l.i * (l.t / l.life) : 0; if (f) U.uLP.value[k].set(l.x, l.y, l.z, l.r); U.uLC.value[k].set(l.c[0] * f, l.c[1] * f, l.c[2] * f); }
     this.shake = Math.max(0, this.shake - rdt * (1.2 + this.shake * 2.2)); this.chroma = Math.min(1.1, this.chroma) * Math.exp(-9 * rdt); this.flash *= Math.exp(-7 * rdt); this.punch *= Math.exp(-7 * rdt); this.hitstop = Math.max(0, this.hitstop - rdt);
     for (const p of this.pools) p.flush();

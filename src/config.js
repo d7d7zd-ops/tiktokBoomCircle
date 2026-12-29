@@ -30,18 +30,25 @@ export const MATCH = {
 export const SQUAD = { max: 34, inner: 14, r1: 3.45, r2: 4.55, scale: 0.72 };
 
 export const HORDE = {
-  smallScale: 0.55, eliteScale: 1.05,
-  maxSmall: 285, maxElite: 17, maxTotal: 350,
-  target: [150, 215, 270],       // 三个阶段的目标同屏数
-  spawnRate: [26, 42, 64],      // 每秒涌出上限
-  smallHp: [2, 3, 4], eliteHp: [26, 40, 56],
+  // 脆皮尸海为主（约 0.65× 人类身高，1~2 发即碎），巨尸带队
+  smallScale: 0.62, gruntScale: 0.4, eliteScale: 1.18,
+  maxSmall: 900, maxTotal: 1000, maxPlayers: 24,
+  maxGiant: [4, 6, 8],          // 同屏巨尸上限：仅变异 / 贡献前三 / 刷礼物的玩家
+  target: [380, 620, 860],      // 三个阶段的目标同屏数
+  spawnRate: [105, 170, 250],    // 每秒涌出上限
+  smallHp: [1, 1.5, 2], gruntHp: [4, 6, 8], eliteHp: [34, 52, 74],
   smallSpeed: [2.7, 3.2, 4.1], eliteSpeed: [2.4, 2.8, 3.5],
+  maxBiters: 26,                // 同时趴车上限，超出的在防线处直接自爆
+  kegEvery: [4, 5],             // 红桶尸出现间隔（秒）
   respawn: 3.5,
 };
 
+/** 连杀狂热：每杀 1 只充 1 点，但充能速度有上限，保证“蓄力—释放”的波峰节奏 */
+export const FEVER = { need: 90, maxRate: 8, time: 4 };
+
 export const DMG = {
-  smallBite: 8, eliteBite: 24, cart: 150, pogo: 95, barrel: 900,   // 丧尸 → 房车
-  smallKill: 7, eliteKill: 48,                                     // 击杀 → 尸潮血条
+  smallBite: 4, keg: 90, eliteBite: 24, cart: 150, pogo: 95, barrel: 900,   // 丧尸 → 房车
+  smallKill: 1.5, eliteKill: 48,                                     // 击杀 → 尸潮血条
   nestBall: 62, nestPizza: 55, nestPlunger: 45,                    // 贯通轰击母巢
 };
 

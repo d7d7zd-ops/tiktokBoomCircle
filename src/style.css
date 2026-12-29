@@ -41,14 +41,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05060f;color:var(--in
 
 /* 战斗中的选边横幅 */
 #strips{position:absolute;top:calc(max(5.2cqh,34px) + 9.6cqw);left:12.2cqw;right:12.2cqw;display:flex;justify-content:space-between;opacity:0}
-#strips.on{opacity:1;transition:opacity .2s .25s}
+#strips.on{opacity:1;transition:opacity .1s .2s}
 #strips p{margin:0;height:4.6cqw;display:flex;align-items:center;gap:1cqw;padding:0 1.6cqw;font:800 2.7cqw system-ui,"PingFang SC","Microsoft YaHei",sans-serif;color:#fff;background:#0c2f6ae6;white-space:nowrap}
 #strips p.zombie{background:#14401ae6;color:#d8ffcf}
 #strips kbd{font:400 3cqw Bungee,sans-serif;color:#0a0b18;background:var(--c);padding:0 1.2cqw;line-height:3.6cqw}
 #strips em{font-style:normal;color:#fff}
 #lobby.fold #cd{display:none}
-#lobby.fold .join{animation:fold .36s forwards cubic-bezier(.6,0,.3,1)}
-@keyframes fold{to{top:calc(max(5.2cqh,34px) + 9.6cqw);height:4.6cqw;opacity:0}}
+#lobby{perspective:120cqw}
+#lobby.fold .join{animation:fold .24s forwards cubic-bezier(.7,0,.6,1);transform-origin:50% 0}
+@keyframes fold{25%{transform:translateY(1.4cqh) scaleY(1.05)}100%{transform:translateY(calc(-19cqh + max(5.2cqh,34px) + 9.6cqw)) rotateX(-70deg) scaleY(.1);opacity:.2}}
 #lobby.fold .join>*{display:none}
 
 /* 已激活肉鸽图标 */
@@ -62,10 +63,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#05060f;color:var(--in
 @keyframes pop{0%{transform:scale(0) rotate(-40deg)}}
 @keyframes up{30%{transform:scale(1.7);filter:brightness(2.4)}}
 
-#combo{position:absolute;right:3cqw;top:26cqh;text-align:right;line-height:.86;opacity:0;transition:opacity .25s;transform:rotate(6deg);transform-origin:right}
-#combo.on{opacity:1}#combo b{display:block;font-weight:400;font-size:7.6cqw;color:var(--gold);-webkit-text-stroke:.5cqw #2a0a3a;paint-order:stroke fill;text-shadow:.5cqw .7cqw 0 var(--red)}
-#combo span{font-size:4cqw;color:#fff;-webkit-text-stroke:.4cqw #2a0a3a;paint-order:stroke fill}
-#combo.bump b{animation:bump .14s}@keyframes bump{40%{transform:scale(1.24)}}
+#combo{--k:1;position:absolute;right:2cqw;top:25cqh;display:flex;gap:1.6cqw;align-items:stretch;flex-direction:row-reverse;opacity:0;transition:opacity .2s}
+#combo.on{opacity:1}
+#combo p{margin:0;text-align:right;line-height:.86;transform:rotate(5deg) scale(var(--k));transform-origin:right top;transition:transform .15s}
+#combo b{display:block;font-weight:400;font-size:8cqw;color:var(--gold);-webkit-text-stroke:1cqw #1b0b2e;paint-order:stroke fill;text-shadow:.4cqw .7cqw 0 #c25a00}
+#combo span{display:block;margin-top:1.4cqw;font-size:3.2cqw;color:#fff;-webkit-text-stroke:.8cqw #1b0b2e;paint-order:stroke fill}
+.gauge{width:2.6cqw;height:24cqw;background:#0a0b18cc;box-shadow:0 0 0 .4cqw #ffffff40;overflow:hidden}
+.gauge i{display:block;height:100%;transform-origin:bottom;background:repeating-linear-gradient(0deg,#0000 0 1.8cqw,#0005 1.8cqw 2.2cqw),linear-gradient(#fff,#ffb800 30%,#ff7a00)}
+#combo.fever .gauge{box-shadow:0 0 0 .5cqw #fff,0 0 5cqw #ffb800}
+#combo.fever b{color:#fff;animation:pulse .234s infinite}
 
 /* 三选一进化卡 */
 .cards{position:absolute;left:3cqw;right:3cqw;display:grid;grid-template-columns:repeat(3,1fr);gap:2.4cqw;perspective:120cqw;visibility:hidden}

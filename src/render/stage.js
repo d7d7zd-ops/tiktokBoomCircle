@@ -7,14 +7,15 @@ import { U } from './shared.js';
 import { clamp } from '../util.js';
 
 const FINAL = {
-  uniforms: { tDiffuse: { value: null }, uChroma: { value: 0 }, uFlash: { value: 0 }, uAlarm: U.uAlarm, uBlood: U.uBlood, uReal: U.uReal, uTint: { value: new THREE.Vector3() }, uDesat: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uChroma: { value: 0 }, uFlash: { value: 0 }, uFever: U.uFever, uAlarm: U.uAlarm, uBlood: U.uBlood, uReal: U.uReal, uTint: { value: new THREE.Vector3() }, uDesat: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader: /* glsl */`varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uChroma,uFlash,uAlarm,uBlood,uReal,uDesat; uniform vec3 uTint;
+  fragmentShader: /* glsl */`varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uFever,uChroma,uFlash,uAlarm,uBlood,uReal,uDesat; uniform vec3 uTint;
   void main(){ vec2 d=vUv-.5; vec3 c; float k=uChroma*.018;
     if(k>.0004){ c.r=texture2D(tDiffuse,vUv-d*k*2.).r; c.g=texture2D(tDiffuse,vUv).g; c.b=texture2D(tDiffuse,vUv+d*k*2.).b; } else c=texture2D(tDiffuse,vUv).rgb;
     float v=smoothstep(.95,.32,length(d*vec2(1.25,.98))); c*=mix(.42,1.,v);
     c*=mix(1.,.38,smoothstep(.2,.0,vUv.y)); c*=mix(1.,.5,smoothstep(.86,1.,vUv.y));      // 顶/底 UI 衬底
     float ed=(1.-v)*(1.-v); c=mix(c,c*vec3(1.1,.35,.5),ed*uBlood*.7); c+=vec3(.34,.0,.03)*ed*uBlood*(.4+.6*pow(.5+.5*sin(uReal*6.7),3.));                // 血月警报边框
+    c+=vec3(.55,.26,.02)*ed*ed*uFever*(.5+.5*sin(uReal*26.8));
     c+=uTint*ed*uAlarm*.55*(.5+.5*sin(uReal*11.));
     c=max(c-.012,0.); c=1.-exp(-c*1.42); c=mix(c,c*c*(3.-2.*c),.35); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.24-uDesat); c=mix(c,vec3(1.),uFlash);
     gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.); }`,
@@ -34,11 +35,11 @@ export class Stage {
     this.zoom = 1; this.q = 0; this.auto = true; this.acc = 0; this.frames = 0; this.good = 0;
     this.composer = new EffectComposer(r, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .085, .3, 1.2);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .15, .42, 1.25);
     const set = this.bloom.setSize.bind(this.bloom); this.bloom.setSize = (w, h) => set(w * this.bScale * 1, h * this.bScale * 1);
     this.composer.addPass(this.bloom);
     this.final = new ShaderPass(FINAL); this.composer.addPass(this.final);
-    this.fu = this.final.uniforms; this.fu.uAlarm = U.uAlarm; this.fu.uBlood = U.uBlood; this.fu.uReal = U.uReal; this.final.material.uniforms = this.fu;
+    this.fu = this.final.uniforms; this.fu.uAlarm = U.uAlarm; this.fu.uFever = U.uFever; this.fu.uBlood = U.uBlood; this.fu.uReal = U.uReal; this.final.material.uniforms = this.fu;
     this.setQuality(Math.min(devicePixelRatio, 2) >= 2 && innerWidth < 600 ? 1 : 0);
     new ResizeObserver(() => this.resize()).observe(wrap);
   }
@@ -64,7 +65,7 @@ export class Stage {
   }
   project(x, y, z, out) { _v.set(x, y, z).project(this.camera); out.x = (_v.x * .5 + .5) * this.w; out.y = (.5 - _v.y * .5) * this.h; return out; }
   render(fx, t, rdt) {
-    const c = this.camera, s = fx.shake * fx.shake * .75, D = this.D * this.zoom * (1 - fx.punch * .05);
+    const c = this.camera, s = fx.shake * fx.shake * .75, D = this.D * this.zoom * (1 - fx.punch * .055);
     c.fov = this.baseFov; c.updateProjectionMatrix();
     const n = (k) => Math.sin(t * 47 + k * 13.7) * .6 + Math.sin(t * 71 + k * 5.1) * .4;
     const sway = Math.sin(t * .22) * .02;

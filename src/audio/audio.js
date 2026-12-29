@@ -15,7 +15,7 @@ export class Audio {
   noise(t, f0, f1, { g = .3, q = 1, type = 'lowpass', at = 0, out = this.sfx } = {}) { const c = this.ctx, T = at || c.currentTime, s = c.createBufferSource(), f = c.createBiquadFilter(), v = c.createGain(); s.buffer = this.nb; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, T); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), T + t); v.gain.setValueAtTime(g, T); v.gain.exponentialRampToValueAtTime(.0008, T + t); s.connect(f).connect(v).connect(out); s.start(T, Math.random() * .5); s.stop(T + t + .02); }
   arp(ns, dt, o) { ns.forEach((n, i) => this.tone(440 * 2 ** (n / 12), 440 * 2 ** (n / 12), dt * 1.8, { ...o, at: this.ctx.currentTime + i * dt })); }
   play(n) {
-    if (!this.ctx || !this.on || this.mute) return; const now = this.ctx.currentTime, gap = { chicken: .07, pop: .045, squeak: .09, pin: .05, bite: .09, slice: .06, clang: .1, boom: .09, splat: .1, crackle: .06, zap: .12, launch: .1, plop: .08, ice: .06, bump: .08, boing: .1, nest: .12, join: .1, elite: .15 }[n] ?? .05; if (now - (this.last[n] || -9) < gap) return; this.last[n] = now; const r = 1 + (Math.random() - .5) * .3;
+    if (!this.ctx || !this.on || this.mute) return; const now = this.ctx.currentTime, gap = { chicken: .07, pop: .045, squeak: .09, pin: .05, bite: .09, slice: .06, clang: .1, boom: .09, splat: .1, crackle: .06, zap: .12, launch: .1, laser: .05, keg: .1, plop: .08, ice: .06, bump: .08, boing: .1, nest: .12, join: .1, elite: .15 }[n] ?? .05; if (now - (this.last[n] || -9) < gap) return; this.last[n] = now; const r = 1 + (Math.random() - .5) * .3;
     switch (n) {
       case 'chicken': this.tone(700 * r, 1150 * r, .07, { type: 'sawtooth', g: .045 }); break;
       case 'squeak': this.tone(1500 * r, 620 * r, .13, { type: 'sawtooth', g: .06 }); this.noise(.08, 2600, 500, { g: .13 }); break;
@@ -39,6 +39,9 @@ export class Audio {
       case 'bite': this.noise(.05, 1700 * r, 500, { g: .17, type: 'bandpass', q: 2 }); this.tone(230 * r, 150, .05, { g: .06 }); break;
       case 'clang': this.tone(1250 * r, 1180 * r, .16, { g: .05 }); this.tone(1810 * r, 1790 * r, .2, { type: 'triangle', g: .1 }); break;
       case 'crash': this.noise(.5, 5200, 300, { g: .38 }); [1100, 1530, 2210].forEach((f) => this.tone(f, f * .96, .5, { type: 'triangle', g: .09 })); break;
+      case 'laser': this.tone(1900 * r, 320, .1, { type: 'sawtooth', g: .07 }); break;
+      case 'keg': this.noise(.7, 2200, 45, { g: .8 }); this.tone(120, 26, .6, { type: 'sine', g: .8 }); break;
+      case 'fever': this.tone(60, 30, 1.2, { type: 'sine', g: 1 }); this.noise(.9, 7000, 200, { g: .4 }); this.arp([0, 7, 12, 19, 24, 31], .05, { g: .15 }); break;
       case 'ping': this.tone(680, 1100, .12, { type: 'triangle', g: .24 }); break;
       case 'bump': this.tone(170 * r, 80, .07, { type: 'triangle', g: .2 }); break;
       case 'boing': this.tone(150, 620, .22, { type: 'sine', g: .28 }); break;

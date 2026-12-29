@@ -13,7 +13,7 @@ export class Labels {
     const cut = (t, n = 9) => { const a = [...t]; return a.length > n ? a.slice(0, n - 1).join('') + '…' : t; };
     const text = (t, x, y, col, crown) => { const b = this.sprite(t, col, crown); c.drawImage(b, Math.round(x * d - b.width / 2), Math.round(y * d - b.height / 2)); };
     /* 降噪：单边超过 8 人时，只显示 刚入场/重生 3 秒、送礼 10 秒、击杀精英 2 秒、贡献前 5 的玩家 */
-    const boxes = [], sides = [g.squad.list, g.horde.list.filter((z) => z.kind === 1 && z.user)];
+    const boxes = [], sides = [g.squad.list, g.horde.list.filter((z) => z.user)];
     if (g.state !== 'results') sides.forEach((list, side) => {
       const crowded = list.length > 8, top = [...list].sort((a, b) => b.user.score - a.user.score).slice(0, 5).filter((o) => o.user.score > 0), show = [];
       for (const o of list) { const u = o.user, fresh = now - u.born < 3, gift = now - u.gift < 10, pop = now - u.pop < 2, r = top.indexOf(o); if (crowded && !fresh && !gift && !pop && r < 0) continue; show.push([gift ? 0 : r === 0 ? 1 : fresh ? 2 : pop ? 3 : r > 0 ? 3 + r : 9, o, r === 0]); }

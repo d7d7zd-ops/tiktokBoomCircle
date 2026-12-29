@@ -2,7 +2,7 @@ import * as THREE from 'three';
 export const NL = 11; // 点光源数量：4 母巢 + 1 房车 + 6 动态爆炸光
 /** 全场景共享 uniform */
 export const U = {
-  uTime: { value: 0 }, uReal: { value: 0 }, uBeat: { value: 0 }, uBlood: { value: 0 }, uAlarm: { value: 0 },
+  uTime: { value: 0 }, uReal: { value: 0 }, uBeat: { value: 0 }, uBlood: { value: 0 }, uAlarm: { value: 0 }, uFever: { value: 0 },
   uLP: { value: Array.from({ length: NL }, () => new THREE.Vector4(0, -50, 0, 1)) },
   uLC: { value: Array.from({ length: NL }, () => new THREE.Vector3()) },
   uEye: { value: new THREE.Vector3() }, uDirect: { value: 0 }, uPx: { value: 1 },

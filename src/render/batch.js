@@ -33,7 +33,7 @@ void main(){
   // 充气鼓胀
   float inf=iFx.y;
   if(inf>0.){ vec3 d=p-vec3(0.,uH*.45,0.); p+=d*inf*.55*(1.2-.6*length(d)/uH); p.xz*=1.+inf*.25; }
-  float sq=1.+iAux.y; p.y*=sq; p.xz*=1./sqrt(max(sq,.2));
+  float sq=1.+iAux.y; p.y*=sq; p.xz*=sq<1.?2.-sq:1./sqrt(sq);
   // 翻滚（绕身体中心） → 朝向
   float cy=uH*.45; mat2 Rz=R(iRot.z),Rx=R(iRot.y),Ry=R(-iRot.x);
   if(uAnim!=0) p.y-=cy; 
@@ -65,7 +65,7 @@ void main(){
   // 冰冻 / 灼烧染色 / 受击闪白
   float ice=vFx.z; if(ice>0.){ vec3 ic=mix(vec3(.18,.62,1.),vec3(.9,1.,1.),smoothstep(.55,1.,h3(floor(q*.5))))*(lit*.7+.35); col=mix(col,ic,ice*.85); }
   col=mix(col,col*.4+vec3(.34,.12,.0),vFx.w);
-  col=mix(col,uZ>.5?vec3(.75,1.5,.6):vec3(1.5),vFx.x);
+  col=mix(col,vec3(1.7),vFx.x);
   if(uDirect>.5){ col=1.-exp(-col*1.5); col=pow(col,vec3(1./2.2)); }
   gl_FragColor=safe(col);
 }`;

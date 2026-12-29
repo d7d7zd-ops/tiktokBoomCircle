@@ -39,7 +39,7 @@ async function boot() {
   window.BoomCircle.step = step; // 供自动化测试快进
   let last = performance.now(); const loop = (now) => {
     requestAnimationFrame(loop); const ms = now - last; last = now; if (window.BoomCircle.paused) return; const rdt = Math.min(.05, Math.max(.001, ms / 1000));
-    U.uReal.value = now / 1000; U.uBeat.value = now / 1000 * BPM / 60; stage.fu.uTint.value.set(game.lowH ? .55 : .12, game.lowH ? .02 : .04 + .4 * (1 - U.uBlood.value), game.lowH ? .08 : .05 + .5 * U.uBlood.value); U.uAlarm.value = game.lowH || game.lowZ ? 1 : 0; stage.fu.uDesat.value = game.state === 'finale' ? .12 : 0;
+    U.uReal.value = now / 1000; U.uBeat.value = now / 1000 * BPM / 60; stage.fu.uTint.value.set(game.lowH ? .55 : .12, game.lowH ? .02 : .04 + .4 * (1 - U.uBlood.value), game.lowH ? .08 : .05 + .5 * U.uBlood.value); U.uAlarm.value = (game.lowH || game.lowZ) && game.fever <= 0 ? 1 : 0; stage.fu.uDesat.value = game.state === 'finale' ? .12 : 0;
     step(rdt); game.lights(U.uTime.value, rdt); game.render(U.uTime.value); stage.render(fx, now / 1000, rdt); labels.draw(game); ui.frame(game, rdt); info(); if (ms < 250) stage.tune(ms);
   };
   requestAnimationFrame(loop); await bar(100); $('#boot').style.opacity = 0; setTimeout(() => $('#boot').remove(), 500);
