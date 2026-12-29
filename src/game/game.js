@@ -10,7 +10,7 @@ import { rand, TAU, clamp, pick, hash } from '../util.js';
 
 // 个人配色只在本阵营色盘内变化
 const PALETTE = { human: [0x1e90ff, 0x1878e0, 0x3aa4ff, 0x1668c8], zombie: [0x3b2854, 0x5a2a9a, 0x2e2c38, 0x7a2fc4], none: [0x5a607a] };
-const DEAL = { h: 1, z: 3.1 }; // 两阵营基础输出的平衡系数（用批量模拟对局校准）
+const DEAL = { h: 1, z: 2.5 }; // 两阵营基础输出的平衡系数（用批量模拟对局校准）
 
 export class Game {
   constructor({ scene, fx, words, env, audio, ui, stage }) {
